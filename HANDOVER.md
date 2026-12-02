@@ -47,5 +47,5 @@ Simplified Technical English. Malay, English or mixed, as the user writes.
 - `web/sw.js`: bump the `gundil-shell-vN` cache name for each web change.
 - CI emulator job is flaky. Fix: cancel the run, then rerun failed jobs.
 - Artifact downloads are blocked by the proxy. Read job logs instead.
-- `git fetch`/`git push` over SSH fail here (no key). Use `gh api` to read remote state.
+- `git fetch`/`git push` over SSH fail here (no key). Use HTTPS: run `gh auth setup-git`, then `git push https://github.com/monarsh/Gundil-Music.git main`.
 - A push to `main` also starts `build.yml`. Push build of `73e426f` failed only in the emulator job; release skipped. Ignore it.
