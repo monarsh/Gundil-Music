@@ -1,7 +1,7 @@
 # Handover: Gundil Music
 
 ## Project
-- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last commit: `564c7a2`.
+- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `564c7a2`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
 - Release: always `v1.0`. Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"v1.0"}`.
 - After each fix: rebuild v1.0, then check build status and report.
@@ -29,7 +29,8 @@ Simplified Technical English. Malay, English or mixed, as the user writes.
   - 300ms debounce on updates;
   - one shared static MediaSession, no `navigator.mediaSession` inside the app;
   - metadata has MEDIA_ID, DISPLAY_TITLE, DISPLAY_SUBTITLE, ALBUM, DURATION (`564c7a2`).
-- Status: `564c7a2` is published in v1.0. Wait for the user's test.
+- Status: `564c7a2` is published in v1.0 (build success, 2026-11-30). Wait for the user's test.
+- No user test result yet (checked 2026-12-02).
 - If it still fails: ask for a screenshot and this output:
   `journalctl --user -u gundil-music --since today | grep "Android notification"`
 - Code: `PlaybackService.java` (`refreshNow`, `describe`), `MainActivity.java` (`Bridge.update`, `playbackInfo`), `web/app.js` (`reportToAndroid`, `checkNotification`).
@@ -46,3 +47,5 @@ Simplified Technical English. Malay, English or mixed, as the user writes.
 - `web/sw.js`: bump the `gundil-shell-vN` cache name for each web change.
 - CI emulator job is flaky. Fix: cancel the run, then rerun failed jobs.
 - Artifact downloads are blocked by the proxy. Read job logs instead.
+- `git fetch`/`git push` over SSH fail here (no key). Use `gh api` to read remote state.
+- A push to `main` also starts `build.yml`. Push build of `73e426f` failed only in the emulator job; release skipped. Ignore it.
