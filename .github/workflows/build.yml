@@ -30,6 +30,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Check
         run: |
           go vet ./...
@@ -106,7 +109,8 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     defaults:
       run:
-        shell: bash
+        # Git Bash by full path: plain "bash" on Windows can be WSL's bash.exe.
+        shell: '"C:\Program Files\Git\bin\bash.exe" --noprofile --norc -e -o pipefail {0}'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -155,6 +159,8 @@ jobs:
         with:
           gradle-version: '8.14.3'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools # the default 'tools' package no longer exists
       - name: Signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -221,6 +227,8 @@ jobs:
         with:
           gradle-version: '8.14.3'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools # the default 'tools' package no longer exists
       - name: Check KVM
         run: |
           # The runner's user needs /dev/kvm: add it to the kvm group on the runner machine.
