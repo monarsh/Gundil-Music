@@ -113,8 +113,8 @@ jobs:
     steps:
       # Put Git Bash first in PATH: plain "bash" on Windows can be WSL's bash.exe.
       - name: Use Git Bash
-        shell: powershell
-        run: Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files\Git\bin'
+        shell: cmd # the runner's PowerShell execution policy blocks scripts
+        run: (echo C:\Program Files\Git\bin)>>"%GITHUB_PATH%"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
