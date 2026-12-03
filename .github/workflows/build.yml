@@ -109,9 +109,12 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     defaults:
       run:
-        # Git Bash by full path: plain "bash" on Windows can be WSL's bash.exe.
-        shell: '"C:\Program Files\Git\bin\bash.exe" --noprofile --norc -e -o pipefail {0}'
+        shell: bash
     steps:
+      # Put Git Bash first in PATH: plain "bash" on Windows can be WSL's bash.exe.
+      - name: Use Git Bash
+        shell: powershell
+        run: Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files\Git\bin'
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -219,6 +222,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24'
+      - uses: actions/setup-node@v4 # run.sh drives the app's WebView with node
+        with:
+          node-version: '22'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
