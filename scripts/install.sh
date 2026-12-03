@@ -4,7 +4,8 @@
 #
 #   ./scripts/install.sh [path/to/gundil-music]
 #
-# Without a binary path it downloads the latest release for this CPU.
+# Without a binary path it downloads the latest release (x86-64 only).
+# Releases have no ARM build: on a Pi, pass a binary you built yourself.
 # Run it as the user that should play the music, not as root.
 set -euo pipefail
 
@@ -68,6 +69,7 @@ TMP="$(mktemp)"
 if [ -n "$BIN_SRC" ]; then
   cp "$BIN_SRC" "$TMP"
 else
+  [ "$ARCH" = amd64 ] || { echo "Releases have no ARM build. Build one (GOOS=linux GOARCH=$ARCH go build) and run: bash install.sh ./gundil-music" >&2; exit 1; }
   curl -fL "https://github.com/$REPO/releases/latest/download/gundil-music-linux-$ARCH" -o "$TMP"
 fi
 sudo install -m 0755 "$TMP" /usr/local/bin/gundil-music

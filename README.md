@@ -35,15 +35,14 @@ server, not in a YouTube account.
 ## Platforms
 
 Downloads are on the [releases page](https://github.com/monarsh/Gundil-Music/releases/latest).
+Releases have no ARM server builds (Raspberry Pi, Orange Pi, Termux). Build one
+yourself with Go, for example `GOOS=linux GOARCH=arm64 go build .`.
 
 | Where | Download | Bluetooth |
 |---|---|---|
-| Headless Raspberry Pi 3/4/5 | `linux-arm64` (64-bit OS) or `linux-armv7`, set up by `install.sh` | Pair and connect from the app; the Pi plays to the speaker |
-| Headless Orange Pi PC | `linux-armv7` (Armbian), set up by `install.sh`. Needs a USB Bluetooth dongle | Same as the Pi |
 | Linux desktop | `…-x86_64.AppImage` (everything bundled), or `linux-amd64` with your own Python | Pair and connect from the app, or use the system settings |
 | Windows 10/11 | `…-windows-x86_64.zip` (everything bundled): unzip, run `gundil-music.exe` | Pair in Windows settings; audio follows |
 | Android | `…-android-arm64.apk` (most phones), `-armv7.apk` (older 32-bit phones) or `-universal.apk`: the player app for your server | Pair in Android settings; notification, lock-screen and headset controls work |
-| Android as the server | `termux-arm64` with `install-termux.sh`, in Termux | Pair in Android settings |
 
 The Android app plays from a Gundil Music server on your network (a Pi, an
 Orange Pi or a PC). It finds servers on the Wi-Fi by itself and keeps playing
@@ -73,8 +72,8 @@ On Raspberry Pi OS or Armbian, as your normal user:
 
 ```sh
 curl -fsSLO https://github.com/monarsh/Gundil-Music/releases/latest/download/install.sh
-bash install.sh                        # downloads the latest release
-# or: bash install.sh ./gundil-music-linux-armv7
+GOOS=linux GOARCH=arm64 go build -o gundil-music .   # on any computer with Go
+bash install.sh ./gundil-music         # releases have no ARM build
 ```
 
 It installs mpv, BlueZ, PipeWire, Python with ytmusicapi and yt-dlp, and Deno

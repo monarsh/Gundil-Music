@@ -21,8 +21,8 @@ env:
 
 jobs:
   binaries:
-    name: Linux, Raspberry Pi, Orange Pi, Termux
-    runs-on: ubuntu-latest
+    name: Linux x86-64 server
+    runs-on: [self-hosted, Linux, X64]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,15 +40,9 @@ jobs:
         run: |
           ./scripts/build-all.sh
           rm dist/*windows*   # Windows ships as a self-contained zip instead
-          cp scripts/install.sh scripts/install-termux.sh scripts/update-youtube.sh dist/
-      - name: Run the ARM builds under emulation
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user-static >/dev/null 2>&1 || sudo apt-get install -y -qq qemu-user >/dev/null
-          a64=$(command -v qemu-aarch64-static || command -v qemu-aarch64)
-          a32=$(command -v qemu-arm-static || command -v qemu-arm)
-          "$a64" dist/gundil-music-linux-arm64 -version
-          "$a32" dist/gundil-music-linux-armv7 -version
+          cp scripts/install.sh scripts/update-youtube.sh dist/
+      - name: Run the build
+        run: dist/gundil-music-linux-amd64 -version
       - uses: actions/upload-artifact@v4
         with:
           name: binaries
@@ -56,7 +50,7 @@ jobs:
 
   appimage:
     name: Linux desktop AppImage
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,8 +76,8 @@ jobs:
           # The AppImage is read-only; updates must land in the data folder.
           APPIMAGE_EXTRACT_AND_RUN=1 "$app" -update-youtube -data "$RUNNER_TEMP/data"
           test -d "$RUNNER_TEMP/data/pylib"
-          APPIMAGE_EXTRACT_AND_RUN=1 "$app" -open=false -addr 127.0.0.1:8338 -data "$RUNNER_TEMP/data" > server.log 2>&1 &
-          for i in $(seq 60); do curl -sf localhost:8338/api/info > info.json && break; sleep 1; done
+          APPIMAGE_EXTRACT_AND_RUN=1 "$app" -open=false -addr 127.0.0.1:8341 -data "$RUNNER_TEMP/data" > server.log 2>&1 &
+          for i in $(seq 60); do curl -sf localhost:8341/api/info > info.json && break; sleep 1; done
           cat info.json; echo
           python3 - <<'PY'
           import json
@@ -96,9 +90,9 @@ jobs:
       - name: Real YouTube check (informational)
         continue-on-error: true
         run: |
-          id=$(curl -sf 'localhost:8338/api/yt/search?q=daft%20punk&filter=songs' | python3 -c "import json,sys; print(json.load(sys.stdin)['items'][0]['videoId'])")
+          id=$(curl -sf 'localhost:8341/api/yt/search?q=daft%20punk&filter=songs' | python3 -c "import json,sys; print(json.load(sys.stdin)['items'][0]['videoId'])")
           echo "first song: $id"
-          bytes=$(curl -s -o /dev/null -w '%{size_download}' -H 'Range: bytes=0-199999' "localhost:8338/api/stream/$id")
+          bytes=$(curl -s -o /dev/null -w '%{size_download}' -H 'Range: bytes=0-199999' "localhost:8341/api/stream/$id")
           echo "streamed $bytes bytes"
           tail -20 server.log
           [ "$bytes" -gt 100000 ]
@@ -109,7 +103,7 @@ jobs:
 
   windows:
     name: Windows x86-64
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows, X64]
     defaults:
       run:
         shell: bash
@@ -127,8 +121,8 @@ jobs:
           python scripts/check-exe-icon.py "build/Gundil Music/gundil-music.exe"
           cd "build/Gundil Music"
           ./gundil-music.exe -update-youtube -data "$RUNNER_TEMP/data"
-          ./gundil-music.exe -open=false -addr 127.0.0.1:8338 -data "$RUNNER_TEMP/data" > ../server.log 2>&1 &
-          for i in $(seq 60); do curl -sf localhost:8338/api/info > ../info.json && break; sleep 1; done
+          ./gundil-music.exe -open=false -addr 127.0.0.1:8342 -data "$RUNNER_TEMP/data" > ../server.log 2>&1 &
+          for i in $(seq 60); do curl -sf localhost:8342/api/info > ../info.json && break; sleep 1; done
           cat ../info.json; echo
           grep -q '"ok":true' ../info.json
           grep -q '"js":\["' ../info.json
@@ -136,9 +130,9 @@ jobs:
       - name: Real YouTube check (informational)
         continue-on-error: true
         run: |
-          id=$(curl -sf 'localhost:8338/api/yt/search?q=daft%20punk&filter=songs' | python -c "import json,sys; print(json.load(sys.stdin)['items'][0]['videoId'])")
+          id=$(curl -sf 'localhost:8342/api/yt/search?q=daft%20punk&filter=songs' | python -c "import json,sys; print(json.load(sys.stdin)['items'][0]['videoId'])")
           echo "first song: $id"
-          bytes=$(curl -s -o /dev/null -w '%{size_download}' -H 'Range: bytes=0-199999' "localhost:8338/api/stream/$id")
+          bytes=$(curl -s -o /dev/null -w '%{size_download}' -H 'Range: bytes=0-199999' "localhost:8342/api/stream/$id")
           echo "streamed $bytes bytes"
           [ "$bytes" -gt 100000 ]
       - uses: actions/upload-artifact@v4
@@ -148,7 +142,7 @@ jobs:
 
   android:
     name: Android APKs
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -160,6 +154,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+      - uses: android-actions/setup-android@v3
       - name: Signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -211,7 +206,7 @@ jobs:
 
   android-e2e:
     name: Android app in an emulator
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 20 # a stuck emulator must not hold up a release for hours
     steps:
       - uses: actions/checkout@v4
@@ -225,11 +220,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - name: Enable KVM
+      - uses: android-actions/setup-android@v3
+      - name: Check KVM
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          # The runner's user needs /dev/kvm: add it to the kvm group on the runner machine.
+          [ -r /dev/kvm ] && [ -w /dev/kvm ] || { echo "::error::No access to /dev/kvm on this runner"; ls -l /dev/kvm || true; exit 1; }
       - name: Build debug APK
         run: gradle -p android --no-daemon assembleDebug
       - name: Start a test server (stand-in YouTube helper and test audio)
@@ -261,7 +256,7 @@ jobs:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: [binaries, appimage, windows, android, android-e2e]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

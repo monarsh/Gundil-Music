@@ -8,7 +8,7 @@
 - GitHub: use `gh api` REST only. GraphQL and the GitHub MCP tools are not available.
 
 ## Answer style (user rule)
-Simplified Technical English. Malay, English or mixed, as the user writes.
+Simplified Technical English. Reply in English always.
 1. Answer first. Then reason. Then steps.
 2. Max 15 lines.
 3. One idea per sentence. Max 20 words.
@@ -22,6 +22,13 @@ Simplified Technical English. Malay, English or mixed, as the user writes.
 - Get the user's OK before pushing to `main`.
 - Commit messages end with `Co-Authored-By` and `Claude-Session` lines.
 - No model IDs in commits.
+- Runners: self-hosted only. Ask the user before using a GitHub-hosted runner.
+- No iOS, macOS or ARM server builds (Pi, Orange Pi, Termux). Android APKs stay.
+
+## Self-hosted runners (2026-12-03)
+- Linux X64: `Gundil-PVE Runner 1`, `Gundil-PVE Runner 2`. Windows X64: `Gundil-PC Runner 1`, `Gundil-PC Runner 2`.
+- Check: `gh api repos/monarsh/Gundil-Music/actions/runners`.
+- Job ports: AppImage 8341, Windows 8342, emulator 8338/8339.
 
 ## Open issue: Android notification title
 - Symptom: on HyperOS, the media card picture and audio change, the title does not.
