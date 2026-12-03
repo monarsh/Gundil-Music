@@ -94,6 +94,10 @@ forward; node drive.js fullscreen || echo "::warning::the full-screen video cont
 shot 8-fullscreen-landscape
 adb shell settings put system user_rotation 0
 sleep 4
+# Diagnostics: the WebView has gone missing after the rotation on self-hosted runners.
+echo "after rotation: pid=$(adb shell pidof "$pkg" | tr -d '\r') sockets=$(adb shell cat /proc/net/unix | tr -d '\r' | grep -o 'webview_devtools_remote_[0-9]*' | sort -u | tr '\n' ' ')"
+adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2
+adb logcat -d | grep -E "chromium|cr_|AndroidRuntime|RenderProcessGone|GundilMusic|ActivityManager: (Kill|Process)|lowmemory|lmkd" | grep -v -E "MediaSession|wellbeing" | tail -40
 
 echo "== download a song in the app, then play it with the server off"
 forward; node drive.js download || { echo "::error::downloading a song failed in the app"; fail=1; }

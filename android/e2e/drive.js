@@ -16,6 +16,8 @@ const mode = process.argv[2] || 'state';
   const pending = new Map();
   ws.onmessage = e => { const m = JSON.parse(e.data); if (pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
   await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail; });
+  // A page that goes away mid-test would otherwise end node silently with exit 0.
+  ws.onclose = () => { console.error('drive failed: the page closed the connection (' + mode + ')'); process.exit(3); };
   const ev = expr => new Promise(ok => {
     const id = ++n;
     pending.set(id, m => ok(m.result && m.result.result ? m.result.result.value : m));
@@ -44,7 +46,7 @@ const mode = process.argv[2] || 'state';
     await ev(`download([current()]); true`);
     const ok = await wait(`Object.keys(dl.list).includes(current().videoId) && !dl.running`, 60);
     console.log('download', ok ? 'done' : 'did not finish', await ev(`JSON.stringify({ songs: Object.keys(dl.list).length, size: dlBytes() })`));
-    ws.close();
+    ws.onclose = null; ws.close();
     process.exit(ok ? 0 : 2);
   }
   if (mode === 'offline') {
@@ -52,11 +54,11 @@ const mode = process.argv[2] || 'state';
     await ev(`location.reload(); true`);
     await new Promise(r => setTimeout(r, 3000));
     const off = await wait(`typeof S !== 'undefined' && S.offline === true && !!document.querySelector('.dl-actions [data-act=list-play]')`, 40);
-    if (!off) { console.error('offline mode did not start:', await ev(`document.body.innerText.slice(0, 200)`)); ws.close(); process.exit(2); }
+    if (!off) { console.error('offline mode did not start:', await ev(`document.body.innerText.slice(0, 200)`)); ws.onclose = null; ws.close(); process.exit(2); }
     await ev(`document.querySelector('.dl-actions [data-act=list-play]').click(); true`);
     const playing = await wait(`!audio.paused && audio.currentTime > 1 && audio.src.startsWith('blob:')`, 20);
     console.log('offline', playing ? 'playing a download' : 'NOT playing', await state());
-    ws.close();
+    ws.onclose = null; ws.close();
     process.exit(playing ? 0 : 2);
   }
   if (mode === 'fullscreen') {
@@ -70,7 +72,7 @@ const mode = process.argv[2] || 'state';
     })()`));
     const fits = m.fs && m.bottomRow[1] <= m.visible[1] + m.visible[2] + 2 && m.bottomRow[1] > 0;
     console.log('full screen', fits ? 'fits' : 'DOES NOT FIT', JSON.stringify(m));
-    ws.close();
+    ws.onclose = null; ws.close();
     process.exit(fits ? 0 : 2);
   }
   if (mode === 'check') {
@@ -79,10 +81,10 @@ const mode = process.argv[2] || 'state';
     await new Promise(r => setTimeout(r, 5000));
     const b = JSON.parse(await state());
     console.log('check', JSON.stringify(a), '->', JSON.stringify(b));
-    ws.close();
+    ws.onclose = null; ws.close();
     if (b.paused || !(b.t > a.t || b.index !== a.index)) { console.error('not playing'); process.exit(2); }
     return;
   }
   console.log(mode, await state());
-  ws.close();
+  ws.onclose = null; ws.close();
 })().catch(e => { console.error('drive failed:', e.message); process.exit(1); });
