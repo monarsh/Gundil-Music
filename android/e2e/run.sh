@@ -116,6 +116,12 @@ echo "== System.err (a Java exception that made chromium abort the app)"
 adb logcat -d -s System.err:W | tail -60 || true
 echo "== app and process events (renderer gone, process start or death)"
 grep -E "GundilMusic|com\.gundil\.music|sandboxed_process|renderer" "$out/logcat.txt" | grep -E " [WEF] |died|Kill|Start proc|renderer" | grep -v -E "MediaSession|AudioFocus|CompatibilityChange" | tail -80 || true
+echo "== the crashed app's last lines and its tombstone"
+for dead in $(grep -o "Process com\.gundil\.music (pid [0-9]*) has died" "$out/logcat.txt" | grep -o "[0-9]*" | sort -u); do
+  echo "-- pid $dead"
+  awk -v p="$dead" '$3 == p && $5 != "D" && $5 != "V"' "$out/logcat.txt" | grep -v -E "ziparchive|hidden method|AudioFocus|MediaSession" | tail -60
+done
+grep " F DEBUG " "$out/logcat.txt" | head -60 || true
 echo "== crashes"
 grep -n -A30 -E "FATAL EXCEPTION|AndroidRuntime: |ForegroundService|did not then call|RenderProcessGone|GundilMusic" "$out/logcat.txt" | head -150 || echo "none"
 exit $fail
