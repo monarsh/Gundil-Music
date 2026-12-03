@@ -64,6 +64,8 @@ jobs:
       - name: Build AppImage
         run: ./scripts/package-appimage.sh
       - name: Smoke test
+        env:
+          TMPDIR: ${{ runner.temp }} # APPIMAGE_EXTRACT_AND_RUN extracts here: not in a /tmp both runners share
         run: |
           app=$(ls dist/*.AppImage)
           # The start-menu shortcut is plain "Gundil Music", with no version added.

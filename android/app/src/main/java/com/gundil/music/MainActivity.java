@@ -11,6 +11,7 @@ import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
@@ -318,6 +319,16 @@ public class MainActivity extends Activity {
      * shows the page now: the WebView outlives screens while music plays.
      */
     static final class Chrome extends WebChromeClient {
+        /**
+         * A <video> without a poster asks for a default one. WebChromeClient's
+         * default is null, and this WebView then crashes the whole app on
+         * Bitmap.getWidth() (seen when a full-screen video turns sideways).
+         */
+        @Override
+        public Bitmap getDefaultVideoPoster() {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        }
+
         @Override
         public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
             if (picking != null) picking.onReceiveValue(null);
