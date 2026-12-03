@@ -158,9 +158,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14.3'
+      # Gradle from GitHub: services.gradle.org (Cloudflare) times out from the runners.
+      - name: Gradle
+        run: |
+          v=8.14.3; d="$RUNNER_TOOL_CACHE/gradle-$v"
+          if [ ! -x "$d/bin/gradle" ]; then
+            curl -fsSL --retry 3 "https://github.com/gradle/gradle-distributions/releases/download/v$v/gradle-$v-bin.zip" -o "$RUNNER_TEMP/gradle.zip"
+            mkdir -p "$RUNNER_TOOL_CACHE" && unzip -q -o "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TOOL_CACHE"
+          fi
+          echo "$d/bin" >> "$GITHUB_PATH"
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools # the default 'tools' package no longer exists
@@ -229,9 +235,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14.3'
+      # Gradle from GitHub: services.gradle.org (Cloudflare) times out from the runners.
+      - name: Gradle
+        run: |
+          v=8.14.3; d="$RUNNER_TOOL_CACHE/gradle-$v"
+          if [ ! -x "$d/bin/gradle" ]; then
+            curl -fsSL --retry 3 "https://github.com/gradle/gradle-distributions/releases/download/v$v/gradle-$v-bin.zip" -o "$RUNNER_TEMP/gradle.zip"
+            mkdir -p "$RUNNER_TOOL_CACHE" && unzip -q -o "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TOOL_CACHE"
+          fi
+          echo "$d/bin" >> "$GITHUB_PATH"
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools # the default 'tools' package no longer exists
