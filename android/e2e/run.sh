@@ -110,6 +110,10 @@ shot 7-offline
 
 adb shell dumpsys activity services "$pkg" > "$out/services.txt" 2>&1 || true
 adb logcat -d > "$out/logcat.txt"
+echo "== crash buffer (Java and native crashes, with stacks)"
+adb logcat -d -b crash | grep -v -E "^\s*$" | tail -120 || true
+echo "== System.err (a Java exception that made chromium abort the app)"
+adb logcat -d -s System.err:W | tail -60 || true
 echo "== crashes"
 grep -n -A30 -E "FATAL EXCEPTION|AndroidRuntime: |ForegroundService|did not then call|RenderProcessGone|GundilMusic" "$out/logcat.txt" | head -150 || echo "none"
 exit $fail
