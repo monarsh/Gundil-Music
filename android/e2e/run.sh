@@ -87,6 +87,7 @@ else
 fi
 
 echo "== turn the phone sideways: full-screen video controls must fit the screen"
+apppid=$(adb shell pidof "$pkg" | tr -d '\r')
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
 sleep 5
@@ -98,7 +99,7 @@ sleep 4
 echo "after rotation: pid=$(adb shell pidof "$pkg" | tr -d '\r') sockets=$(adb shell cat /proc/net/unix | tr -d '\r' | grep -o 'webview_devtools_remote_[0-9]*' | sort -u | tr '\n' ' ')"
 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2
 # The Java exception that made chromium abort the app (System.err), and the abort itself.
-adb logcat -d | grep -E "System.err|Exception|Caused by|F chromium|F DEBUG +: (Abort|signal)|has died" | grep -v -E "Cronet|gsa\.|wellbeing" | tail -60
+[ -n "$apppid" ] && adb logcat -d --pid="$apppid" | grep -E " [WEF] " | grep -v -E "MediaSession|AudioFocus" | tail -80
 
 echo "== download a song in the app, then play it with the server off"
 forward; node drive.js download || { echo "::error::downloading a song failed in the app"; fail=1; }
