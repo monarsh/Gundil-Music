@@ -17,5 +17,6 @@ cp packaging/windows/README.txt "$dir/README.txt"
 
 out="dist/gundil-music-$VERSION-windows-x86_64.zip"
 rm -f "$out"
-(cd build && 7z a -tzip -mx=7 "../$out" "Gundil Music" >/dev/null)
+if command -v 7z >/dev/null; then (cd build && 7z a -tzip -mx=7 "../$out" "Gundil Music" >/dev/null)
+else (cd build && /c/Windows/System32/tar.exe -a -cf "../$out" "Gundil Music"); fi  # Windows 10+ tar writes zip
 ls -lh "$out"

@@ -28,7 +28,9 @@ curl -fsSL "https://github.com/$repo/releases/download/$tag/${name//+/%2B}" | ta
 
 echo "Deno: $deno"
 curl -fsSL "https://github.com/denoland/deno/releases/latest/download/$deno" -o deno.zip
-if command -v unzip >/dev/null; then unzip -o -q deno.zip -d "$dest/runtime"; else 7z x -y -o"$dest/runtime" deno.zip >/dev/null; fi
+if command -v unzip >/dev/null; then unzip -o -q deno.zip -d "$dest/runtime"
+elif command -v 7z >/dev/null; then 7z x -y -o"$dest/runtime" deno.zip >/dev/null
+else /c/Windows/System32/tar.exe -xf deno.zip -C "$dest/runtime"; fi  # Windows 10+ tar reads zip
 rm -f deno.zip
 
 # Tests, caches and headers aren't needed at run time.
