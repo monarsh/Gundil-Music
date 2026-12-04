@@ -6,6 +6,7 @@
 - Release: always `v1.0`. Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"v1.0"}`.
 - After each fix: rebuild v1.0, then check build status and report.
 - GitHub: use `gh api` REST only. GraphQL and the GitHub MCP tools are not available.
+- New cloud session: first check `gh auth status`. The token needs the `workflow` scope to push workflow files.
 
 ## Answer style (user rule)
 Simplified Technical English. Reply in English always.
@@ -25,13 +26,17 @@ Simplified Technical English. Reply in English always.
 - Runners: self-hosted only. Ask the user before using a GitHub-hosted runner.
 - No iOS, macOS or ARM server builds (Pi, Orange Pi, Termux). Android APKs stay.
 
-## Self-hosted runners (2026-12-03)
-- Linux X64: `Gundil-PVE Runner 1`, `Gundil-PVE Runner 2`. Windows X64: `Gundil-PC Runner 1`, `Gundil-PC Runner 2`.
-- Check: `gh api repos/monarsh/Gundil-Music/actions/runners`.
+## Self-hosted runners (2026-12-04)
+- Linux X64: `Gundil-PVE Runner 1`, `Gundil-PVE Runner 2`. Windows X64: `RnD-PC Runner 1`, `RnD-PC Runner 2`.
+- All 4 pass a full build (push build of `2f441c2`). Nothing is missing.
+- List: `gh api repos/monarsh/Gundil-Music/actions/runners`.
+- Check tools on Windows runners: `gh workflow run runner-check.yml` (`.github/workflows/runner-check.yml`).
 - Job ports: AppImage 8341, Windows 8342, emulator 8338/8339.
 - Both Linux runners: one Proxmox LXC (24 GB RAM, 30 cores), same home `/home/user`. `/dev/kvm` is passed in.
 - services.gradle.org (Cloudflare) times out from the runners. The workflow gets Gradle from GitHub (`gradle/gradle-distributions`).
-- Windows runner: PowerShell blocks scripts (use `shell: cmd`), no 7-Zip (scripts use `C:\Windows\System32\tar.exe`), plain `bash` is WSL (Git Bash goes first in PATH).
+- Windows runners (RnD-PC): Git Bash, git, curl, Python 3.14 + pip, gh, tar.exe, 7-Zip; PowerShell policy RemoteSigned; `core.longpaths` true; 764 GB free on D:.
+- The workflow still copes with the old PC's limits: `shell: cmd` steps, `tar.exe` when 7z is missing, Git Bash first in PATH (plain `bash` can be WSL).
+- Git Bash's own curl prints a "Debug-enabled" warning. Harmless.
 - Emulator test prints the crash buffer, System.err and tombstones at the end. Read these first when it fails.
 
 ## Open issue: Android notification title
@@ -40,7 +45,8 @@ Simplified Technical English. Reply in English always.
   - 300ms debounce on updates;
   - one shared static MediaSession, no `navigator.mediaSession` inside the app;
   - metadata has MEDIA_ID, DISPLAY_TITLE, DISPLAY_SUBTITLE, ALBUM, DURATION (`564c7a2`).
-- Status: v1.0 now holds `4b89965` (2026-12-03), which includes the `564c7a2` card fix. Wait for the user's test.
+- Status: v1.0 holds `4b89965` (2026-12-03), which includes the `564c7a2` card fix. Wait for the user's test.
+- No test result yet (2026-12-04). The user was told how to test: install the v1.0 arm64 APK, skip a song, check the card title.
 - If it still fails: ask for a screenshot and this output:
   `journalctl --user -u gundil-music --since today | grep "Android notification"`
 - Code: `PlaybackService.java` (`refreshNow`, `describe`), `MainActivity.java` (`Bridge.update`, `playbackInfo`), `web/app.js` (`reportToAndroid`, `checkNotification`).
@@ -55,6 +61,7 @@ Simplified Technical English. Reply in English always.
 - CI on self-hosted runners only; no ARM server builds.
 
 ## Useful facts
+- Release v1.0 files: linux-amd64, AppImage, windows zip, 3 Android APKs, install.sh, update-youtube.sh, SHA256SUMS.txt.
 - Server log (install.sh): `journalctl --user -u gundil-music -f`.
 - `web/sw.js`: bump the `gundil-shell-vN` cache name for each web change.
 - CI emulator job: if it fails, read its crash output first. It was not flaky; it was the video poster crash.
