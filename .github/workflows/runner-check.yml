@@ -1,0 +1,46 @@
+name: Runner check
+
+# Lists what the build needs on the self-hosted runners, and what is missing.
+# Run it by hand after setting up a runner: Actions -> Runner check -> Run workflow.
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows runner ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2] # two jobs at once, so each Windows runner usually gets one
+    runs-on: [self-hosted, Windows, X64]
+    steps:
+      - name: Runner and Windows (cmd)
+        shell: cmd
+        run: |
+          echo runner=%RUNNER_NAME% work=%RUNNER_WORKSPACE% user=%USERNAME%
+          ver
+          where bash
+          where python
+          powershell -NoProfile -Command "Get-ExecutionPolicy -List | Format-Table -AutoSize"
+      - name: Use Git Bash
+        shell: cmd
+        run: (echo C:\Program Files\Git\bin)>>"%GITHUB_PATH%"
+      - name: Tools the build needs (Git Bash)
+        shell: bash
+        run: |
+          miss=0
+          need() { # name, command that prints a version
+            if out=$(eval "$2" 2>&1); then echo "OK       $1: $(echo "$out" | head -1)"; else echo "MISSING  $1"; echo "::error::missing on $RUNNER_NAME: $1"; miss=1; fi
+          }
+          echo "bash: $BASH ($(uname -s))"
+          case "$(uname -s)" in MINGW*|MSYS*) ;; *) echo "::error::bash is not Git Bash"; miss=1 ;; esac
+          need git 'git --version'
+          need curl 'curl --version'
+          need python 'python --version && python -c "import sys; print(sys.executable)"'
+          need 'gh (GitHub CLI)' 'gh --version'
+          need 'tar.exe (Windows, for zip)' '/c/Windows/System32/tar.exe --version'
+          need 'Python can install with pip' 'python -m pip --version'
+          command -v 7z >/dev/null && echo "OK       7z (optional): $(7z | head -2 | tail -1)" || echo "-        7z (optional): not found, tar.exe is used"
+          python -c "import shutil; t,u,f = shutil.disk_usage('.'); print('free disk here: %d GB' % (f // 2**30))"
+          git config --system core.longpaths || echo "-        git core.longpaths not set (fine unless paths get long)"
+          exit $miss
