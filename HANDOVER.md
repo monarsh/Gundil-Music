@@ -1,7 +1,7 @@
 # Handover: Gundil Music
 
 ## Project
-- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `0249478`.
+- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `5cc4b94`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
 - Release: always `v1.0`. Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"v1.0"}`.
 - After each fix: rebuild v1.0, then check build status and report.
@@ -53,7 +53,9 @@ Simplified Technical English. Reply in English always.
 
 ## Open issue: in-app Google sign-in (`0249478`, 2026-12-06)
 - Android Link dialog: "Sign in with Google" opens `GoogleSignInActivity`, reads YouTube cookies, page sends them to `PUT /api/google`.
-- v1.0 holds `0249478`; all jobs passed. Wait for the user's test.
+- v1.0 holds `5cc4b94`; all jobs passed. Wait for the user's test.
+- About shows "v1.0 (commit)". Use it to check which server build runs.
+- install.sh now restarts the service. Before, an update kept the old server running.
 - Risk: Google may block sign-in in a WebView. The UA drops "; wv". Fallback: cookies.txt.
 
 ## Done this phase
