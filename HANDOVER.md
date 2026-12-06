@@ -51,9 +51,9 @@ Simplified Technical English. Reply in English always.
   `journalctl --user -u gundil-music --since today | grep "Android notification"`
 - Code: `PlaybackService.java` (`refreshNow`, `describe`), `MainActivity.java` (`Bridge.update`, `playbackInfo`), `web/app.js` (`reportToAndroid`, `checkNotification`).
 
-## Open issue: in-app Google sign-in (`0249478`, 2026-12-06)
+## Done: in-app Google sign-in (`0249478`, 2026-12-06)
 - Android Link dialog: "Sign in with Google" opens `GoogleSignInActivity`, reads YouTube cookies, page sends them to `PUT /api/google`.
-- v1.0 holds `5cc4b94`; all jobs passed. Wait for the user's test.
+- v1.0 holds `5cc4b94`; all jobs passed. The user confirmed it works (2026-12-06).
 - About shows "v1.0 (commit)". Use it to check which server build runs.
 - install.sh now restarts the service. Before, an update kept the old server running.
 - Risk: Google may block sign-in in a WebView. The UA drops "; wv". Fallback: cookies.txt.
