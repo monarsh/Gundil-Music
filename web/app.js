@@ -2713,8 +2713,11 @@ async function quitDialog() {
 
 /* ---------- linking a Google (YouTube Music) account ---------- */
 function googleDialog() {
+  const inAppSignIn = !!(window.GundilAndroid && window.GundilAndroid.googleSignIn);
   const d = dialog(`<form method="dialog" class="ask"><h2>Link your YouTube Music account</h2>
     <p class="muted">Gundil Music signs in to YouTube Music with your browser's cookies. Then you can import your private playlists and Liked Music, and the server uses your account when YouTube asks it to "confirm you're not a bot".</p>
+    ${inAppSignIn ? `<button type="button" class="btn white" data-google>Sign in with Google</button>
+    <p class="muted small">Or link with a cookies.txt file:</p>` : ''}
     <ol class="steps">
       <li>On a computer, open a <b>private (incognito) window</b> and sign in at <b>music.youtube.com</b>.</li>
       <li>Export its cookies with a "cookies.txt" browser extension (for example <i>Get cookies.txt LOCALLY</i>), in Netscape format.</li>
@@ -2730,6 +2733,22 @@ function googleDialog() {
   form.file.addEventListener('change', async () => {
     const f = form.file.files[0];
     if (f) { form.text.value = await f.text(); $('.filepick span', d).textContent = f.name; }
+  });
+  const g = $('[data-google]', d);
+  if (g) g.addEventListener('click', () => {
+    const err = $('.ask-err', d);
+    err.hidden = true;
+    g.disabled = true;
+    g.innerHTML = '<span class="spinner small"></span>Signing in…';
+    window.onGoogleCookies = text => {
+      window.onGoogleCookies = null;
+      g.disabled = false;
+      g.textContent = 'Sign in with Google';
+      if (!text || !d.open) return;
+      form.text.value = text;
+      $('[data-go]', d).click();
+    };
+    try { window.GundilAndroid.googleSignIn(); } catch { window.onGoogleCookies(null); }
   });
   form.addEventListener('submit', async e => {
     if (!e.submitter || e.submitter.value !== 'ok') return;

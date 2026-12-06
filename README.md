@@ -287,8 +287,13 @@ Music accounts use a name and password instead.
 
 ## Linking your YouTube Music account
 
-Gundil Music signs in to YouTube Music with your browser's cookies (it can't
-use Google's sign-in page, as above). In **Settings → YouTube Music account → Link**:
+Gundil Music signs in to YouTube Music with your browser's cookies.
+
+**In the Android app** (easiest): open **Settings → YouTube Music account → Link**,
+tap **Sign in with Google**, and sign in. The app sends the cookies to the
+server and then forgets them. If Google refuses the sign-in, use a cookies.txt file.
+
+**With a cookies.txt file**, in **Settings → YouTube Music account → Link**:
 
 1. On a computer, open a **private (incognito) window** and sign in at music.youtube.com.
 2. Export its cookies in Netscape format with a "cookies.txt" browser extension,

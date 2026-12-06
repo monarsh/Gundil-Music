@@ -642,6 +642,16 @@ public class MainActivity extends Activity {
             return PlaybackService.describe();
         }
 
+        /** Opens Google's sign-in; the page gets the cookies in window.onGoogleCookies. */
+        @JavascriptInterface
+        public void googleSignIn() {
+            WebHolder.ui.post(() -> {
+                MainActivity a = instance;
+                if (a != null) a.startActivity(new Intent(a, GoogleSignInActivity.class));
+                else js("window.onGoogleCookies && window.onGoogleCookies(null)");
+            });
+        }
+
         @JavascriptInterface
         public String version() {
             return BuildConfigVersion.name(app);
