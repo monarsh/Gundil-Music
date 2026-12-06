@@ -58,3 +58,23 @@ func TestInstall(t *testing.T) {
 		t.Fatal("installed without SHA256SUMS.txt")
 	}
 }
+
+func TestCheckNowUpToDate(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"target_commitish":"abc1234def","assets":[]}`)
+	}))
+	defer srv.Close()
+	old := ReleaseURL
+	ReleaseURL = srv.URL
+	defer func() { ReleaseURL = old }()
+
+	u := &Updater{}
+	u.st.Commit, u.st.Enabled = "abc1234def", true
+	st := u.CheckNow()
+	if st.Message != "The server is up to date." || st.Busy || st.Latest != "abc1234def" {
+		t.Fatalf("status = %+v", st)
+	}
+	if New().CheckNow().Message == "" {
+		t.Fatal("a development build says nothing")
+	}
+}

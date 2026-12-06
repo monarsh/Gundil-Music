@@ -646,6 +646,12 @@ public class MainActivity extends Activity {
             return PlaybackService.describe();
         }
 
+        /** "Check for updates": checks GitHub now; the page hears back in window.onAppUpdate. */
+        @JavascriptInterface
+        public void checkUpdate() {
+            Updater.checkNow(app);
+        }
+
         /** Opens Google's sign-in; the page gets the cookies in window.onGoogleCookies. */
         @JavascriptInterface
         public void googleSignIn() {

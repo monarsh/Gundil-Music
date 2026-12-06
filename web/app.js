@@ -2298,6 +2298,9 @@ function aboutDialog() {
   dialog(`<div class="dlg-head"><h2>Gundil Music</h2><button class="icon-btn" data-act="dlg-close" aria-label="Close">${icon('close')}</button></div>
     <p class="muted">Server: <b>${esc(S.info.hostname)}</b> · version ${esc(S.info.version)}</p>
     ${appVersion() ? `<p class="muted">Android app: version ${esc(appVersion())}</p>` : ''}
+    <p class="muted small" style="margin-top:8px">Gundil Music checks for a new release every hour and installs it by itself.</p>
+    <div class="dlg-actions" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-act="self-update">${icon('refresh')}Check for updates</button></div>
+    <p class="small" data-update-msg hidden></p>
     <p class="muted" style="margin-top:8px">YouTube Music: ${y.ok ? `connected (ytmusicapi ${esc(y.ytmusicapi)}, yt-dlp ${esc(y.yt_dlp)}, JavaScript: ${esc((y.js || []).join(', ') || 'none')})` : esc(y.error || 'not connected')}</p>
     ${y.warning ? `<p style="margin-top:8px">${esc(y.warning)}</p>` : ''}
     <p class="small" style="margin-top:8px">${S.info.signInCheck && S.info.signInCheck.active ? esc(signInCheckText()) : '<span class="muted">YouTube isn\'t asking this server to sign in: songs play normally.</span>'}</p>
@@ -2308,7 +2311,34 @@ function aboutDialog() {
     if (e.target.closest('[data-act="dlg-close"]') || e.target === $('#dlg')) return $('#dlg').close();
     const b = e.target.closest('[data-act="yt-update"]');
     if (b) await runYtUpdate(b, () => { if ($('#dlg').open) aboutDialog(); });
+    const u = e.target.closest('[data-act="self-update"]');
+    if (u) await checkForUpdates(u);
   };
+}
+
+/* "Check for updates": the server, and the Android app when this is the app. */
+async function checkForUpdates(btn) {
+  const out = $('[data-update-msg]');
+  const lines = [];
+  const show = () => { out.hidden = false; out.textContent = lines.filter(Boolean).join(' '); };
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner small"></span>Checking…';
+  const app = window.GundilAndroid && window.GundilAndroid.checkUpdate ? new Promise(ok => {
+    window.onAppUpdate = (msg, installing) => { lines[1] = msg; show(); if (!installing) { window.onAppUpdate = null; ok(); } };
+    setTimeout(ok, 180000);
+    try { window.GundilAndroid.checkUpdate(); } catch { ok(); }
+  }) : Promise.resolve();
+  try {
+    const r = await fetch('/api/selfupdate', { method: 'POST' });
+    const data = await r.json().catch(() => ({}));
+    lines[0] = r.ok ? (data.message || '') : `Server: ${data.error || r.statusText}`;
+  } catch (x) {
+    lines[0] = `Server: ${x.message}`;
+  }
+  show();
+  await app;
+  btn.disabled = false;
+  btn.innerHTML = `${icon('refresh')}Check for updates`;
 }
 
 /* =========================================================================

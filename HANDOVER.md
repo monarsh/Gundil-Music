@@ -59,10 +59,10 @@ Simplified Technical English. Reply in English always.
 - Risk: Google may block sign-in in a WebView. The UA drops "; wv". Fallback: cookies.txt.
 
 ## Self-update (2026-12-06)
-- Server: `internal/selfupdate`, `keepUpdated` in `main.go`. Compares the release `target_commitish` with its own build commit. Checks 5 min after start, then every 6 h.
+- Server: `internal/selfupdate`, `keepUpdated` in `main.go`. Compares the release `target_commitish` with its own build commit. Checks 2 min after start, then every hour (`selfupdate.Updater`). About → Check for updates: `POST /api/selfupdate` (admin) installs and restarts at once.
 - Linux restart uses `syscall.Exec`, so the PID stays the same. Windows starts a new process and exits. The new process retries the port for 30 s (`GUNDIL_RESTARTED`).
 - `install.sh` now puts the binary in `~/.local/share/gundil-music/bin`, with a symlink in `/usr/local/bin`. The old root-owned binary cannot update itself: rerun `install.sh` once.
-- Android: `Updater.java`. The APK commit comes from the `gundil.commit` meta-data (`-Pcommit` in CI). Debug builds never update.
+- Android: `Updater.java`. Checks hourly while running; `GundilAndroid.checkUpdate()` from About installs at once. The APK commit comes from the `gundil.commit` meta-data (`-Pcommit` in CI). Debug builds never update.
 - Both follow GitHub's latest release (`releases/latest`), not the `v1.0` tag (`c042679` still followed `v1.0`; fixed after it).
 - Android installs with PackageInstaller. The first update prompts; on Android 12+ later updates are silent in the background.
 

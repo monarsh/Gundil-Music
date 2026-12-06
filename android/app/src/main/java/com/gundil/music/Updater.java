@@ -44,7 +44,7 @@ import java.util.concurrent.Executors;
 public final class Updater {
     private static final String TAG = "GundilMusic";
     private static final String RELEASE = "https://api.github.com/repos/monarsh/Gundil-Music/releases/latest";
-    private static final long EVERY = 6 * 3600_000L;
+    private static final long EVERY = 3600_000L; // every hour
     private static final ExecutorService one = Executors.newSingleThreadExecutor();
 
     /** The app's screen is showing (set by MainActivity). */
@@ -57,17 +57,53 @@ public final class Updater {
 
     private Updater() { }
 
-    /** Checks for a new release now and then, and installs it when it can. */
+    private static Context appContext;
+    /** Checks again every hour while the app runs. */
+    private static final Runnable tick = () -> { if (appContext != null) check(appContext); };
+
+    /** Checks for a new release (at most hourly), and installs it when it can. */
     static void check(Context ctx) {
         Context app = ctx.getApplicationContext();
+        appContext = app;
+        WebHolder.ui.removeCallbacks(tick);
+        WebHolder.ui.postDelayed(tick, EVERY);
         one.execute(() -> {
             try {
-                if (ready == null) download(app);
+                if (ready == null) download(app, false);
             } catch (Exception e) {
                 Log.w(TAG, "update check: " + e);
             }
             WebHolder.ui.post(() -> maybeInstall(app));
         });
+    }
+
+    /**
+     * "Check for updates" in the app: checks now and installs at once (the
+     * person asked, so even while the app shows). Tells the page how it went
+     * with window.onAppUpdate(message, installing).
+     */
+    static void checkNow(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        one.execute(() -> {
+            try {
+                String r = ready != null ? "downloaded" : download(app, true);
+                if (ready == null) {
+                    report(r, false);
+                    return;
+                }
+                report("Installing the new version of the app…", true);
+                if (installing) return;
+                installing = true;
+                install(app, ready);
+            } catch (Exception e) {
+                installing = false;
+                report("Couldn't update the app: " + e.getMessage(), false);
+            }
+        });
+    }
+
+    private static void report(String message, boolean installing) {
+        WebHolder.js("window.onAppUpdate && window.onAppUpdate(" + JSONObject.quote(message) + "," + installing + ")");
     }
 
     private static String ownCommit(Context app) {
@@ -81,19 +117,20 @@ public final class Updater {
         }
     }
 
-    private static void download(Context app) throws Exception {
+    /** Downloads a newer release's APK into ready; returns what it found. */
+    private static String download(Context app, boolean force) throws Exception {
         String own = ownCommit(app);
-        if (own.length() < 7) return; // a test or local build: never replace it
+        if (own.length() < 7) return "This app is a test build: it doesn't update itself."; // never replace it
         SharedPreferences prefs = MainActivity.prefs(app);
         long now = System.currentTimeMillis();
-        if (now - prefs.getLong("updateChecked", 0) < EVERY) return;
+        if (!force && now - prefs.getLong("updateChecked", 0) < EVERY - 60_000) return "";
         prefs.edit().putLong("updateChecked", now).apply();
 
         JSONObject rel = new JSONObject(new String(get(RELEASE, 1 << 20), "UTF-8"));
         String commit = rel.optString("target_commitish");
-        if (commit.length() < 7) return;
+        if (commit.length() < 7) return "GitHub gave no release.";
         int n = Math.min(own.length(), commit.length());
-        if (own.substring(0, n).equalsIgnoreCase(commit.substring(0, n))) return;
+        if (own.substring(0, n).equalsIgnoreCase(commit.substring(0, n))) return "The app is up to date.";
 
         String want = apkSuffix(), apkUrl = null, apkName = null, sumsUrl = null;
         JSONArray assets = rel.optJSONArray("assets");
@@ -105,20 +142,21 @@ public final class Updater {
         }
         if (apkUrl == null || sumsUrl == null) {
             prefs.edit().remove("updateChecked").apply(); // still being published: look again next time
-            return;
+            return "A new release is being published. Try again in a few minutes.";
         }
         String sum = null;
         for (String line : new String(get(sumsUrl, 1 << 16), "UTF-8").split("\n")) {
             String[] f = line.trim().split("\\s+");
             if (f.length == 2 && f[1].replace("*", "").equals(apkName)) sum = f[0].toLowerCase();
         }
-        if (sum == null) return;
+        if (sum == null) return "A new release is being published. Try again in a few minutes.";
         byte[] apk = get(apkUrl, 200 << 20);
         if (!sum.equals(sha256(apk))) throw new Exception(apkName + " does not match SHA256SUMS.txt");
         File f = new File(app.getCacheDir(), "update.apk");
         try (OutputStream out = new FileOutputStream(f)) { out.write(apk); }
         Log.i(TAG, "update: release " + commit.substring(0, 7) + " downloaded");
         ready = f;
+        return "downloaded";
     }
 
     /** This phone's APK in the release: the one for its CPU, else the universal one. */
@@ -202,7 +240,9 @@ public final class Updater {
             installing = false;
             if (status != PackageInstaller.STATUS_SUCCESS) {
                 // Refused or cancelled: ask again at the next check, not at once.
-                Log.w(TAG, "update: not installed (" + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) + ")");
+                String why = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                Log.w(TAG, "update: not installed (" + why + ")");
+                report("The app update was not installed" + (why != null ? ": " + why : "."), false);
                 ready = null;
             }
         }

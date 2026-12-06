@@ -68,7 +68,7 @@ func main() {
 	open := flag.Bool("open", runtime.GOOS == "windows", "open the app in the web browser once started")
 	updateNow := flag.Bool("update-youtube", false, "update yt-dlp and ytmusicapi now, then exit")
 	diagnose := flag.Bool("diagnose-youtube", false, "try each way of getting streams from YouTube on this network, print what works, then exit (optionally give a video id)")
-	selfUpdate := flag.Bool("self-update", env("GUNDIL_SELF_UPDATE", "true") != "false", "install a new Gundil Music release by itself, then restart")
+	selfUpdate := flag.Bool("self-update", env("GUNDIL_SELF_UPDATE", "true") != "false", "check for a new Gundil Music release every hour, install it, then restart")
 	autoUpdate := flag.Bool("auto-update", env("GUNDIL_AUTO_UPDATE", "true") != "false", "update yt-dlp and ytmusicapi daily when newer versions exist")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	version = withCommit(version)
@@ -191,7 +191,7 @@ func main() {
 
 	web, _ := fs.Sub(webFiles, "web")
 	srv := &server.Server{YT: ytc, Store: st, Player: pl, BT: bt, Web: web, Version: version, WebBuild: webBuild(web), Auth: *auth, Port: tcp.Port, Settings: cfg,
-		Users: accts, DataDir: *dataDir}
+		Users: accts, DataDir: *dataDir, Updater: selfupdate.New()}
 	srv.OnSettings = func(old, now settings.Settings) {
 		ytc.SetAudioQuality(now.AudioQuality)
 		if old.Region != now.Region || old.Language != now.Language {
@@ -289,16 +289,17 @@ func main() {
 			time.Sleep(24 * time.Hour)
 		}
 	}()
-	if *selfUpdate {
-		go keepUpdated(func() bool {
-			ps := pl.State()
-			return (ps.Playing && !ps.Paused) || srv.StreamedWithin(10*time.Minute)
-		}, func() {
-			pl.Close()
-			saveCache()
-			ytc.Close()
-		})
+	srv.Updater.Auto = *selfUpdate
+	srv.Updater.Playing = func() bool {
+		ps := pl.State()
+		return (ps.Playing && !ps.Paused) || srv.StreamedWithin(10*time.Minute)
 	}
+	srv.Updater.Stop = func() {
+		pl.Close()
+		saveCache()
+		ytc.Close()
+	}
+	go srv.Updater.Run()
 	if serving() {
 		go func() {
 			logYouTubeStatus(ytc)
@@ -495,49 +496,4 @@ func withCommit(v string) string {
 		}
 	}
 	return v
-}
-
-// keepUpdated installs each new release of Gundil Music and restarts into it.
-// It checks shortly after start and then every 6 hours, and waits to
-// restart until nothing plays (busy) so no song is cut off.
-func keepUpdated(busy func() bool, stop func()) {
-	own := selfupdate.Commit()
-	if own == "" {
-		log.Printf("self-update: off (a development build)")
-		return
-	}
-	time.Sleep(5 * time.Minute)
-	for ; ; time.Sleep(6 * time.Hour) {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-		rel, err := selfupdate.Latest(ctx)
-		if err != nil || !rel.Newer(own) {
-			cancel()
-			if err != nil {
-				log.Printf("self-update: %v", err)
-			}
-			continue
-		}
-		t, err := selfupdate.FindTarget(rel)
-		if err != nil {
-			cancel()
-			log.Printf("self-update: a new release is out, but %v", err)
-			continue
-		}
-		log.Printf("self-update: installing release %.7s in %s", rel.Commit, t.Path)
-		err = selfupdate.Install(ctx, rel, t)
-		cancel()
-		if err != nil {
-			log.Printf("self-update: %v", err)
-			continue
-		}
-		for busy() {
-			time.Sleep(time.Minute)
-		}
-		log.Printf("self-update: installed; restarting")
-		stop()
-		if err := selfupdate.Restart(t); err != nil {
-			log.Fatalf("self-update: cannot restart: %v", err) // a service manager starts the new one
-		}
-		os.Exit(0) // Windows: the new program has started
-	}
 }

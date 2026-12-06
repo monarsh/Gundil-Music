@@ -27,6 +27,7 @@ import (
 	"github.com/monarsh/gundil-music/internal/bluetooth"
 	"github.com/monarsh/gundil-music/internal/model"
 	"github.com/monarsh/gundil-music/internal/player"
+	"github.com/monarsh/gundil-music/internal/selfupdate"
 	"github.com/monarsh/gundil-music/internal/settings"
 	"github.com/monarsh/gundil-music/internal/store"
 	"github.com/monarsh/gundil-music/internal/users"
@@ -47,6 +48,9 @@ type Server struct {
 	WebBuild string
 	Auth     string // "user:password", empty for no auth
 	Port     int
+
+	// Updater installs new releases of Gundil Music (About → Check for updates).
+	Updater *selfupdate.Updater
 
 	Settings *settings.Store
 	// OnSettings applies changed settings (region, language, quality...).
@@ -204,6 +208,15 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/info", s.info)
+	mux.HandleFunc("GET /api/selfupdate", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, s.Updater.Status())
+	})
+	mux.HandleFunc("POST /api/selfupdate", func(w http.ResponseWriter, r *http.Request) {
+		if !s.requireAdmin(w, r) {
+			return
+		}
+		writeJSON(w, s.Updater.CheckNow())
+	})
 	mux.HandleFunc("GET /api/yt/{method}", s.ytCall)
 	mux.HandleFunc("GET /api/lyrics", s.lyricsFor)
 	mux.HandleFunc("POST /api/youtube/update", func(w http.ResponseWriter, r *http.Request) {
