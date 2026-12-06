@@ -1,0 +1,254 @@
+package com.gundil.music;
+
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Keeps the app on the newest release. Every release is "v1.0" and is
+ * replaced on each rebuild, so a new one is told apart by its commit: when
+ * the release's commit differs from the one this APK was built from (the
+ * "gundil.commit" meta-data), the APK for this phone is downloaded, checked
+ * against SHA256SUMS.txt, and installed.
+ *
+ * The first update asks once (Android's own install prompt, and the first
+ * time "allow installs from this app"); it is then shown while the app is
+ * open. After that this app is the installer of record and, on Android 12+,
+ * later updates install without asking, while the app is in the background.
+ * Never while music plays on this phone: installing closes the app.
+ */
+public final class Updater {
+    private static final String TAG = "GundilMusic";
+    private static final String RELEASE = "https://api.github.com/repos/monarsh/Gundil-Music/releases/tags/v1.0";
+    private static final long EVERY = 6 * 3600_000L;
+    private static final ExecutorService one = Executors.newSingleThreadExecutor();
+
+    /** The app's screen is showing (set by MainActivity). */
+    static volatile boolean visible;
+    /** A checked APK of a newer release, ready to install. */
+    private static volatile File ready;
+    private static volatile boolean installing;
+    /** Android's install prompt, waiting for the app to be on screen. */
+    static volatile Intent pendingPrompt;
+
+    private Updater() { }
+
+    /** Checks for a new release now and then, and installs it when it can. */
+    static void check(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        one.execute(() -> {
+            try {
+                if (ready == null) download(app);
+            } catch (Exception e) {
+                Log.w(TAG, "update check: " + e);
+            }
+            WebHolder.ui.post(() -> maybeInstall(app));
+        });
+    }
+
+    private static String ownCommit(Context app) {
+        try {
+            ApplicationInfo ai = app.getPackageManager().getApplicationInfo(app.getPackageName(), PackageManager.GET_META_DATA);
+            Bundle md = ai.metaData;
+            String c = md != null ? md.getString("gundil.commit") : null;
+            return c != null ? c : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static void download(Context app) throws Exception {
+        String own = ownCommit(app);
+        if (own.length() < 7) return; // a test or local build: never replace it
+        SharedPreferences prefs = MainActivity.prefs(app);
+        long now = System.currentTimeMillis();
+        if (now - prefs.getLong("updateChecked", 0) < EVERY) return;
+        prefs.edit().putLong("updateChecked", now).apply();
+
+        JSONObject rel = new JSONObject(new String(get(RELEASE, 1 << 20), "UTF-8"));
+        String commit = rel.optString("target_commitish");
+        if (commit.length() < 7) return;
+        int n = Math.min(own.length(), commit.length());
+        if (own.substring(0, n).equalsIgnoreCase(commit.substring(0, n))) return;
+
+        String want = apkSuffix(), apkUrl = null, apkName = null, sumsUrl = null;
+        JSONArray assets = rel.optJSONArray("assets");
+        for (int i = 0; assets != null && i < assets.length(); i++) {
+            JSONObject a = assets.getJSONObject(i);
+            String name = a.optString("name");
+            if (name.endsWith(want)) { apkName = name; apkUrl = a.optString("browser_download_url"); }
+            if (name.equals("SHA256SUMS.txt")) sumsUrl = a.optString("browser_download_url");
+        }
+        if (apkUrl == null || sumsUrl == null) {
+            prefs.edit().remove("updateChecked").apply(); // still being published: look again next time
+            return;
+        }
+        String sum = null;
+        for (String line : new String(get(sumsUrl, 1 << 16), "UTF-8").split("\n")) {
+            String[] f = line.trim().split("\\s+");
+            if (f.length == 2 && f[1].replace("*", "").equals(apkName)) sum = f[0].toLowerCase();
+        }
+        if (sum == null) return;
+        byte[] apk = get(apkUrl, 200 << 20);
+        if (!sum.equals(sha256(apk))) throw new Exception(apkName + " does not match SHA256SUMS.txt");
+        File f = new File(app.getCacheDir(), "update.apk");
+        try (OutputStream out = new FileOutputStream(f)) { out.write(apk); }
+        Log.i(TAG, "update: release " + commit.substring(0, 7) + " downloaded");
+        ready = f;
+    }
+
+    /** This phone's APK in the release: the one for its CPU, else the universal one. */
+    private static String apkSuffix() {
+        String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "";
+        if (abi.equals("arm64-v8a")) return "-android-arm64.apk";
+        if (abi.equals("armeabi-v7a")) return "-android-armv7.apk";
+        return "-android-universal.apk";
+    }
+
+    /** Installs a downloaded update when that won't stop music or surprise anyone. */
+    static void maybeInstall(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        if (visible && pendingPrompt != null) {
+            Intent p = pendingPrompt;
+            pendingPrompt = null;
+            MainActivity a = MainActivity.instance;
+            if (a != null) try { a.startActivity(p); } catch (Exception ignored) { }
+            return;
+        }
+        File f = ready;
+        if (f == null || installing || PlaybackService.playingHere()) return;
+        // Without a prompt, install while the app is away; with one, while it shows.
+        if (silent(app) == visible) return;
+        installing = true;
+        one.execute(() -> {
+            try {
+                install(app, f);
+            } catch (Exception e) {
+                Log.w(TAG, "update install: " + e);
+                installing = false;
+            }
+        });
+    }
+
+    /** Android 12+ lets the installer of record update its app without asking. */
+    private static boolean silent(Context app) {
+        if (Build.VERSION.SDK_INT < 31) return false;
+        try {
+            String by = app.getPackageManager().getInstallSourceInfo(app.getPackageName()).getInstallingPackageName();
+            return app.getPackageName().equals(by);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void install(Context app, File f) throws Exception {
+        PackageInstaller pi = app.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(app.getPackageName());
+        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        int id = pi.createSession(params);
+        try (PackageInstaller.Session s = pi.openSession(id)) {
+            try (InputStream in = new FileInputStream(f); OutputStream out = s.openWrite("app.apk", 0, f.length())) {
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                s.fsync(out);
+            }
+            Intent done = new Intent(app, Done.class);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            s.commit(PendingIntent.getBroadcast(app, id, done, flags).getIntentSender());
+        }
+        Log.i(TAG, "update: installing");
+    }
+
+    /** Hears how the install went; shows Android's prompt when it needs one. */
+    public static final class Done extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context ctx, Intent i) {
+            int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent prompt = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (prompt != null) {
+                    prompt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    pendingPrompt = prompt;
+                    maybeInstall(ctx);
+                }
+                return;
+            }
+            installing = false;
+            if (status != PackageInstaller.STATUS_SUCCESS) {
+                // Refused or cancelled: ask again at the next check, not at once.
+                Log.w(TAG, "update: not installed (" + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) + ")");
+                ready = null;
+            }
+        }
+    }
+
+    private static byte[] get(String url, int max) throws Exception {
+        for (int hop = 0; hop < 5; hop++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setInstanceFollowRedirects(false); // GitHub sends downloads to another host
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(60000);
+            c.setRequestProperty("User-Agent", "gundil-music-android-updater");
+            try {
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    url = new URL(new URL(url), c.getHeaderField("Location")).toString();
+                    continue;
+                }
+                if (code != 200) throw new Exception(url + ": HTTP " + code);
+                try (InputStream in = c.getInputStream()) {
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] b = new byte[65536];
+                    int n;
+                    while ((n = in.read(b)) > 0) {
+                        buf.write(b, 0, n);
+                        if (buf.size() > max) throw new Exception(url + ": too big");
+                    }
+                    return buf.toByteArray();
+                }
+            } finally {
+                c.disconnect();
+            }
+        }
+        throw new Exception(url + ": too many redirects");
+    }
+
+    private static String sha256(byte[] data) throws Exception {
+        byte[] d = MessageDigest.getInstance("SHA-256").digest(data);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : d) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
+    /** The version shown in About: "1.0 (5cc4b94)". */
+    static String describe(Context app) {
+        String c = ownCommit(app);
+        String v = MainActivity.BuildConfigVersion.name(app);
+        return c.length() >= 7 ? v + " (" + c.substring(0, 7) + ")" : v;
+    }
+}

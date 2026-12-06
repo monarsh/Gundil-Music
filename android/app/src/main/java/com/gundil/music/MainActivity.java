@@ -255,6 +255,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        Updater.visible = true;
+        Updater.check(this);
         Intent pending = pendingUpdate;
         if (pending != null && PlaybackService.instance == null) {
             pendingUpdate = null;
@@ -274,6 +276,8 @@ public class MainActivity extends Activity {
     protected void onStop() {
         if (web != null) js("window.gundilVisible && window.gundilVisible(false)");
         CookieManager.getInstance().flush(); // stay signed in to the server
+        Updater.visible = false;
+        Updater.maybeInstall(this);
         super.onStop();
     }
 
@@ -654,7 +658,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String version() {
-            return BuildConfigVersion.name(app);
+            return Updater.describe(app);
         }
 
         /** The web app reports what is playing so the notification can show it. */
@@ -696,6 +700,7 @@ public class MainActivity extends Activity {
                 } else {
                     app.stopService(new Intent(app, PlaybackService.class));
                 }
+                if (!o.optBoolean("playing")) WebHolder.ui.post(() -> Updater.maybeInstall(app));
             } catch (Exception ignored) { }
         }
     }

@@ -201,7 +201,7 @@ jobs:
           IFS=. read -r major minor patch <<< "$name"
           code=$(( ${major:-0} * 10000 + ${minor:-0} * 100 + ${patch:-0} ))
           [ "$code" -gt 0 ] || code=$GITHUB_RUN_NUMBER
-          gradle -p android --no-daemon assembleRelease -PversionName="$name" -PversionCode="$code"
+          gradle -p android --no-daemon assembleRelease -PversionName="$name" -PversionCode="$code" -Pcommit="$GITHUB_SHA"
           mkdir -p dist
           out=android/app/build/outputs/apk/release
           ls -la $out

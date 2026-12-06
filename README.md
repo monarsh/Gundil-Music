@@ -155,6 +155,7 @@ Open the printed address (default `http://<this-machine>:8338`).
 | `-connect` | `GUNDIL_CONNECT` | | Be a client of the Gundil Music server at this address (remembered) |
 | `-mode` | `GUNDIL_MODE` | `server` | `server` or `client` (remembered; also in Settings) |
 | `-open` | | on for Windows | Open the app in the browser after starting |
+| `-self-update` | `GUNDIL_SELF_UPDATE` | `true` | Install new Gundil Music releases by itself, then restart |
 | `-auto-update` | `GUNDIL_AUTO_UPDATE` | `true` | Update yt-dlp and ytmusicapi daily when newer versions exist |
 | `-update-youtube` | | | Update yt-dlp and ytmusicapi now, then exit |
 | `-diagnose-youtube [video id]` | | | Try every way of getting streams from YouTube on this network, print what works, then exit |
@@ -166,6 +167,25 @@ Open the printed address (default `http://<this-machine>:8338`).
 Region, language, the server's audio quality and the daily update can also be
 changed in the app under **Settings**. They're saved in `<data>/settings.json`
 and take priority over these options.
+
+## Updating Gundil Music
+
+Gundil Music installs new releases by itself:
+
+- **Server** (Linux x86-64, the AppImage, Windows): it checks GitHub 5 minutes
+  after start and then every 6 hours. It downloads the new program, checks it
+  against `SHA256SUMS.txt`, and restarts when nothing plays (no song on its
+  speakers, none streamed to a device for 10 minutes). Open pages reload by
+  themselves. Turn it off with `-self-update=false` or `GUNDIL_SELF_UPDATE=false`.
+  The program must be in a folder its user can write to: `install.sh` puts it in
+  `~/.local/share/gundil-music/bin` (run the new `install.sh` once if an older one
+  put it in `/usr/local/bin`). Builds with local changes never update.
+- **Android app**: it checks every 6 hours while open. The first update shows
+  Android's install prompt once (and asks to allow installs from Gundil Music).
+  On Android 12 and later, the next updates install without a prompt while the
+  app is in the background. It never installs while music plays on the phone.
+
+**About** (avatar menu) shows the commit of each part, like `v1.0 (5cc4b94)`.
 
 ## Keeping YouTube working
 

@@ -1,0 +1,60 @@
+package selfupdate
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestNewer(t *testing.T) {
+	r := &Release{Commit: "5cc4b94abcdef0123"}
+	for own, want := range map[string]bool{"": false, "5cc4b94abcdef0123": false, "5cc4b94": false, "0249478aaaa": true} {
+		if got := r.Newer(own); got != want {
+			t.Errorf("Newer(%q) = %v, want %v", own, got, want)
+		}
+	}
+}
+
+func TestInstall(t *testing.T) {
+	bin := []byte("new program")
+	sum := sha256.Sum256(bin)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/bin", func(w http.ResponseWriter, r *http.Request) { w.Write(bin) })
+	mux.HandleFunc("/sums", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "%s  gundil-music-linux-amd64\n", hex.EncodeToString(sum[:]))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	path := filepath.Join(t.TempDir(), "gundil-music")
+	os.WriteFile(path, []byte("old program"), 0o755)
+	rel := &Release{Commit: "abc1234", Assets: map[string]string{
+		"gundil-music-linux-amd64": srv.URL + "/bin", "SHA256SUMS.txt": srv.URL + "/sums"}}
+	tg := &Target{Path: path, Asset: "gundil-music-linux-amd64"}
+	if err := Install(context.Background(), rel, tg); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != string(bin) {
+		t.Fatalf("file = %q", got)
+	}
+
+	bin = []byte("tampered")
+	os.WriteFile(path, []byte("old program"), 0o755)
+	if err := Install(context.Background(), rel, tg); err == nil {
+		t.Fatal("a file that doesn't match SHA256SUMS.txt was installed")
+	}
+	if got, _ := os.ReadFile(path); string(got) != "old program" {
+		t.Fatalf("file changed to %q", got)
+	}
+
+	delete(rel.Assets, "SHA256SUMS.txt")
+	if err := Install(context.Background(), rel, tg); err == nil {
+		t.Fatal("installed without SHA256SUMS.txt")
+	}
+}

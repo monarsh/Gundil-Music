@@ -72,8 +72,12 @@ else
   [ "$ARCH" = amd64 ] || { echo "Releases have no ARM build. Build one (GOOS=linux GOARCH=$ARCH go build) and run: bash install.sh ./gundil-music" >&2; exit 1; }
   curl -fL "https://github.com/$REPO/releases/latest/download/gundil-music-linux-$ARCH" -o "$TMP"
 fi
-sudo install -m 0755 "$TMP" /usr/local/bin/gundil-music
+# The program lives in your own folder, so it can install new releases by
+# itself (-self-update). /usr/local/bin/gundil-music points to it.
+install -m 0755 "$TMP" "$APP/bin/gundil-music.new"
+mv -f "$APP/bin/gundil-music.new" "$APP/bin/gundil-music"  # also while it runs
 rm -f "$TMP"
+sudo ln -sfn "$APP/bin/gundil-music" /usr/local/bin/gundil-music
 
 echo "==> Letting $USER use Bluetooth and audio without a login session"
 sudo usermod -aG bluetooth,audio "$USER" || true
@@ -103,7 +107,7 @@ After=pipewire.service wireplumber.service network-online.target
 
 [Service]
 Environment=PATH=$APP/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/local/bin/gundil-music -python "$VENV/bin/python" -addr :$PORT
+ExecStart=$APP/bin/gundil-music -python "$VENV/bin/python" -addr :$PORT
 Restart=on-failure
 RestartSec=3
 

@@ -16,6 +16,8 @@ android {
         targetSdk 35
         versionCode vCode
         versionName vName
+        // Set by CI: -Pcommit=<git commit>. Empty: the app never updates itself.
+        manifestPlaceholders = [commit: (project.findProperty('commit') ?: '').toString()]
     }
 
     signingConfigs {

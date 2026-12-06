@@ -58,6 +58,13 @@ Simplified Technical English. Reply in English always.
 - install.sh now restarts the service. Before, an update kept the old server running.
 - Risk: Google may block sign-in in a WebView. The UA drops "; wv". Fallback: cookies.txt.
 
+## Self-update (2026-12-06)
+- Server: `internal/selfupdate`, `keepUpdated` in `main.go`. Compares the release `target_commitish` with its own build commit. Checks 5 min after start, then every 6 h.
+- Linux restart uses `syscall.Exec`, so the PID stays the same. Windows starts a new process and exits. The new process retries the port for 30 s (`GUNDIL_RESTARTED`).
+- `install.sh` now puts the binary in `~/.local/share/gundil-music/bin`, with a symlink in `/usr/local/bin`. The old root-owned binary cannot update itself: rerun `install.sh` once.
+- Android: `Updater.java`. The APK commit comes from the `gundil.commit` meta-data (`-Pcommit` in CI). Debug builds never update.
+- Android installs with PackageInstaller. The first update prompts; on Android 12+ later updates are silent in the background.
+
 ## Done this phase
 - Tap cover or video to play or pause.
 - Desktop full screen like YouTube Music (`body.desk-fs`, bar at bottom, idle hide, double-click).

@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/monarsh/gundil-music/internal/bluetooth"
@@ -61,6 +62,14 @@ type Server struct {
 	libs       map[string]*store.Store
 	playerUser string // whose library the server's speaker plays for (history, dislikes)
 	fails      map[string]*loginFails
+
+	lastStream atomic.Int64 // unix nanoseconds of the last song streamed to a device
+}
+
+// StreamedWithin: a device fetched a song from this server lately, so it may
+// still be playing it.
+func (s *Server) StreamedWithin(d time.Duration) bool {
+	return time.Since(time.Unix(0, s.lastStream.Load())) < d
 }
 
 // endpoint describes a YouTube Music method the app may call.
@@ -569,6 +578,7 @@ func totalOf(contentRange string) int64 {
 // through so the browser and mpv can seek. The bytes asked for are fetched
 // from YouTube in pieces of at most streamChunk.
 func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
+	s.lastStream.Store(time.Now().UnixNano())
 	id := r.PathValue("id")
 	if !model.ValidID(id) {
 		http.NotFound(w, r)

@@ -937,6 +937,7 @@ async function setMode(mode) {
   }
 }
 
+const appVersion = () => { try { return window.GundilAndroid ? window.GundilAndroid.version() : ''; } catch { return ''; } };
 const inAndroidApp = () => !!(window.GundilAndroid && window.GundilAndroid.fullscreen);
 let fsByRotation = false; // full screen because the phone was turned sideways
 
@@ -2296,6 +2297,7 @@ function aboutDialog() {
   const when = last && last.time ? new Date(last.time * 1000).toLocaleString() : '';
   dialog(`<div class="dlg-head"><h2>Gundil Music</h2><button class="icon-btn" data-act="dlg-close" aria-label="Close">${icon('close')}</button></div>
     <p class="muted">Server: <b>${esc(S.info.hostname)}</b> · version ${esc(S.info.version)}</p>
+    ${appVersion() ? `<p class="muted">Android app: version ${esc(appVersion())}</p>` : ''}
     <p class="muted" style="margin-top:8px">YouTube Music: ${y.ok ? `connected (ytmusicapi ${esc(y.ytmusicapi)}, yt-dlp ${esc(y.yt_dlp)}, JavaScript: ${esc((y.js || []).join(', ') || 'none')})` : esc(y.error || 'not connected')}</p>
     ${y.warning ? `<p style="margin-top:8px">${esc(y.warning)}</p>` : ''}
     <p class="small" style="margin-top:8px">${S.info.signInCheck && S.info.signInCheck.active ? esc(signInCheckText()) : '<span class="muted">YouTube isn\'t asking this server to sign in: songs play normally.</span>'}</p>
