@@ -21,6 +21,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
@@ -68,6 +69,7 @@ func main() {
 	diagnose := flag.Bool("diagnose-youtube", false, "try each way of getting streams from YouTube on this network, print what works, then exit (optionally give a video id)")
 	autoUpdate := flag.Bool("auto-update", env("GUNDIL_AUTO_UPDATE", "true") != "false", "update yt-dlp and ytmusicapi daily when newer versions exist")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	version = withCommit(version)
 	resetPassword := flag.String("reset-password", "", "set a Gundil Music account's password, as name:newpassword, then exit")
 	modeFlag := flag.String("mode", env("GUNDIL_MODE", ""), "server, or client of the server given with -connect (remembered; also changeable in the app)")
 	connect := flag.String("connect", env("GUNDIL_CONNECT", ""), "be a client of the Gundil Music server at this address, like 192.168.1.20 (remembered)")
@@ -456,4 +458,19 @@ func webBuild(web fs.FS) string {
 		return nil
 	})
 	return hex.EncodeToString(h.Sum(nil))[:12]
+}
+
+// withCommit adds the git commit the server was built from, e.g.
+// "v1.0 (0249478)": every release is v1.0, so the commit tells builds apart.
+func withCommit(v string) string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return v
+	}
+	for _, s := range info.Settings {
+		if s.Key == "vcs.revision" && len(s.Value) >= 7 {
+			return v + " (" + s.Value[:7] + ")"
+		}
+	}
+	return v
 }
