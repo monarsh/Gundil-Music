@@ -3,8 +3,9 @@
 ## Project
 - Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `5cc4b94`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
-- Release: always `v1.0`. Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"v1.0"}`.
-- After each fix: rebuild v1.0, then check build status and report.
+- Release: Semantic Versioning `vMAJOR.MINOR.PATCH`. Latest: `v1.1.0` (2026-12-06). Each needs `docs/release-notes/<version>.md`.
+- Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"<version>"}`. Android versionCode = MAJOR*10000+MINOR*100+PATCH.
+- After each fix: rebuild the current release (or a new version if the user asks), then check build status and report.
 - GitHub: use `gh api` REST only. GraphQL and the GitHub MCP tools are not available.
 - New cloud session: first check `gh auth status`. The token needs the `workflow` scope to push workflow files.
 
