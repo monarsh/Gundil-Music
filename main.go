@@ -249,6 +249,7 @@ func main() {
 			log.Fatalf("cannot set the mode: %v", err)
 		}
 	}
+	sw.Update = func() any { return srv.Updater.CheckNow() }
 	sw.OnQuit = func() {
 		log.Printf("quitting (asked from the app)")
 		pl.Close()

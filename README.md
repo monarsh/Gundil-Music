@@ -185,9 +185,19 @@ Gundil Music installs new releases by itself:
   On Android 12 and later, the next updates install without a prompt while the
   app is in the background. It never installs while music plays on the phone.
 
+| Release file | Updates itself | How |
+|---|---|---|
+| `gundil-music-linux-amd64` (with `install.sh`) | yes | replaces the program, restarts in place (same service) |
+| AppImage | yes | replaces the `.AppImage` file, restarts |
+| Windows zip | yes | replaces `gundil-music.exe` (the bundled Python, yt-dlp and ytmusicapi update daily on their own), restarts |
+| Android APKs | yes | installs the APK for the phone's CPU |
+
+A desktop program that is a client of another server updates itself as well.
+
 **About** (avatar menu) shows the commit of each part, like `v1.0 (5cc4b94)`.
 **Check for updates** there checks at once and installs a new release right
-away (an admin account can update the server).
+away: the server (an admin account), the Android app, and this computer's
+program when it is a client of another server.
 
 ## Keeping YouTube working
 

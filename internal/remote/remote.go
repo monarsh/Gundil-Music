@@ -70,6 +70,9 @@ type Switch struct {
 	OnChange func(old, now Config)
 	// OnQuit stops the program ("Quit Gundil Music" in the app).
 	OnQuit func()
+	// Update checks for a new release of this program now and installs it
+	// ("Check for updates" in the app), and says how it went.
+	Update func() any
 
 	path     string
 	instance string
@@ -396,6 +399,9 @@ func (s *Switch) own(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, now)
+	case path == "update" && r.Method == "POST" && s.Update != nil:
+		// This program's own update, also when it is a client of another server.
+		writeJSON(w, 200, s.Update())
 	case path == "quit" && r.Method == "POST" && s.OnQuit != nil:
 		writeJSON(w, 200, map[string]bool{"quitting": true})
 		if f, ok := w.(http.Flusher); ok {

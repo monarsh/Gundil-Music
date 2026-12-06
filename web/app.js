@@ -2328,6 +2328,12 @@ async function checkForUpdates(btn) {
     setTimeout(ok, 180000);
     try { window.GundilAndroid.checkUpdate(); } catch { ok(); }
   }) : Promise.resolve();
+  // A desktop program that is a client of another server updates itself too.
+  const here = S.conn && S.conn.mode === 'client' && S.conn.canChange
+    ? fetch('/_gundil/update', { method: 'POST', headers: { 'X-Gundil': '1' } })
+      .then(r => r.json().catch(() => ({})).then(d => { lines[2] = `This computer: ${d.message || d.error || r.statusText}`; }))
+      .catch(x => { lines[2] = `This computer: ${x.message}`; })
+    : Promise.resolve();
   try {
     const r = await fetch('/api/selfupdate', { method: 'POST' });
     const data = await r.json().catch(() => ({}));
@@ -2335,6 +2341,7 @@ async function checkForUpdates(btn) {
   } catch (x) {
     lines[0] = `Server: ${x.message}`;
   }
+  await here;
   show();
   await app;
   btn.disabled = false;
