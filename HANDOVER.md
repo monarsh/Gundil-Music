@@ -1,7 +1,7 @@
 # Handover: Gundil Music
 
 ## Project
-- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `4b89965`.
+- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `0249478`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
 - Release: always `v1.0`. Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"v1.0"}`.
 - After each fix: rebuild v1.0, then check build status and report.
@@ -50,6 +50,11 @@ Simplified Technical English. Reply in English always.
 - If it still fails: ask for a screenshot and this output:
   `journalctl --user -u gundil-music --since today | grep "Android notification"`
 - Code: `PlaybackService.java` (`refreshNow`, `describe`), `MainActivity.java` (`Bridge.update`, `playbackInfo`), `web/app.js` (`reportToAndroid`, `checkNotification`).
+
+## Open issue: in-app Google sign-in (`0249478`, 2026-12-06)
+- Android Link dialog: "Sign in with Google" opens `GoogleSignInActivity`, reads YouTube cookies, page sends them to `PUT /api/google`.
+- v1.0 holds `0249478`; all jobs passed. Wait for the user's test.
+- Risk: Google may block sign-in in a WebView. The UA drops "; wv". Fallback: cookies.txt.
 
 ## Done this phase
 - Tap cover or video to play or pause.
