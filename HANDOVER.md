@@ -64,6 +64,8 @@ Simplified Technical English. Reply in English always.
 - Linux restart uses `syscall.Exec`, so the PID stays the same. Windows starts a new process and exits. The new process retries the port for 30 s (`GUNDIL_RESTARTED`).
 - `install.sh` now puts the binary in `~/.local/share/gundil-music/bin`, with a symlink in `/usr/local/bin`. The old root-owned binary cannot update itself: rerun `install.sh` once.
 - Client mode: the desktop program also updates itself; the button calls `POST /_gundil/update` (local only).
+- Never downgrades: updates only when the release `published_at` is after the build's commit time (Go `vcs.time`; Android `gundil.built` meta-data from `-Pbuilt`).
+- CI test server runs with `-self-update=false`. Without it, it once replaced itself with the older release mid-test, and the emulator test failed.
 - Android: `Updater.java`. Checks hourly while running; `GundilAndroid.checkUpdate()` from About installs at once. The APK commit comes from the `gundil.commit` meta-data (`-Pcommit` in CI). Debug builds never update.
 - Both follow GitHub's latest release (`releases/latest`), not the `v1.0` tag (`c042679` still followed `v1.0`; fixed after it).
 - Android installs with PackageInstaller. The first update prompts; on Android 12+ later updates are silent in the background.

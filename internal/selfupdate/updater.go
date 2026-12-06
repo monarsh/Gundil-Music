@@ -30,15 +30,17 @@ type Updater struct {
 	// Auto: hourly checks are on (CheckNow works either way).
 	Auto bool
 
-	mu   sync.Mutex
-	st   Status
-	busy sync.Mutex
+	mu    sync.Mutex
+	st    Status
+	built time.Time
+	busy  sync.Mutex
 }
 
 // New returns an updater for this program.
 func New() *Updater {
 	u := &Updater{}
 	u.st.Commit = Commit()
+	u.built = Built()
 	u.st.Enabled = u.st.Commit != ""
 	return u
 }
@@ -123,7 +125,7 @@ func (u *Updater) run(hourly bool, done chan struct{}) {
 		return
 	}
 	u.set(func(s *Status) { s.Latest, s.Checked = rel.Commit, time.Now() })
-	if !rel.Newer(u.st.Commit) {
+	if !rel.Newer(u.st.Commit, u.built) {
 		tell("The server is up to date.")
 		return
 	}

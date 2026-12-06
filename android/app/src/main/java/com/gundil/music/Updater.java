@@ -106,14 +106,27 @@ public final class Updater {
         WebHolder.js("window.onAppUpdate && window.onAppUpdate(" + JSONObject.quote(message) + "," + installing + ")");
     }
 
-    private static String ownCommit(Context app) {
+    private static String meta(Context app, String name) {
         try {
             ApplicationInfo ai = app.getPackageManager().getApplicationInfo(app.getPackageName(), PackageManager.GET_META_DATA);
             Bundle md = ai.metaData;
-            String c = md != null ? md.getString("gundil.commit") : null;
+            String c = md != null ? md.getString(name) : null;
             return c != null ? c : "";
         } catch (Exception e) {
             return "";
+        }
+    }
+
+    private static String ownCommit(Context app) {
+        return meta(app, "gundil.commit");
+    }
+
+    /** When this APK's commit was made (ms), or 0. */
+    private static long built(Context app) {
+        try {
+            return Long.parseLong(meta(app, "gundil.built").substring(1)) * 1000;
+        } catch (Exception e) {
+            return 0;
         }
     }
 
@@ -131,6 +144,15 @@ public final class Updater {
         if (commit.length() < 7) return "GitHub gave no release.";
         int n = Math.min(own.length(), commit.length());
         if (own.substring(0, n).equalsIgnoreCase(commit.substring(0, n))) return "The app is up to date.";
+        // Never go back to a release published before this APK's commit was made.
+        long published = 0;
+        try {
+            java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
+            iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC")); // GitHub's form; java.time needs Android 8
+            published = iso.parse(rel.optString("published_at")).getTime();
+        } catch (Exception ignored) { }
+        long built = built(app);
+        if (built > 0 && published <= built) return "The app is up to date.";
 
         String want = apkSuffix(), apkUrl = null, apkName = null, sumsUrl = null;
         JSONArray assets = rel.optJSONArray("assets");

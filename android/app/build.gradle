@@ -17,7 +17,9 @@ android {
         versionCode vCode
         versionName vName
         // Set by CI: -Pcommit=<git commit>. Empty: the app never updates itself.
-        manifestPlaceholders = [commit: (project.findProperty('commit') ?: '').toString()]
+        // -Pbuilt=<commit time, unix seconds>: never update to a release published before it.
+        manifestPlaceholders = [commit: (project.findProperty('commit') ?: '').toString(),
+                                built: 't' + (project.findProperty('built') ?: '0').toString()]
     }
 
     signingConfigs {

@@ -10,14 +10,19 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestNewer(t *testing.T) {
-	r := &Release{Commit: "5cc4b94abcdef0123"}
+	pub := time.Date(2026, 12, 6, 7, 0, 0, 0, time.UTC)
+	r := &Release{Commit: "5cc4b94abcdef0123", Published: pub}
 	for own, want := range map[string]bool{"": false, "5cc4b94abcdef0123": false, "5cc4b94": false, "0249478aaaa": true} {
-		if got := r.Newer(own); got != want {
+		if got := r.Newer(own, pub.Add(-time.Hour)); got != want {
 			t.Errorf("Newer(%q) = %v, want %v", own, got, want)
 		}
+	}
+	if r.Newer("8c96c48aaaa", pub.Add(time.Hour)) {
+		t.Error("a build made after the release went back to it")
 	}
 }
 

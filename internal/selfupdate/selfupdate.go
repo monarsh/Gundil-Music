@@ -51,17 +51,34 @@ func Commit() string {
 	return rev
 }
 
+// Built is when the commit this program was built from was made, or zero.
+func Built() time.Time {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return time.Time{}
+	}
+	for _, s := range info.Settings {
+		if s.Key == "vcs.time" {
+			t, _ := time.Parse(time.RFC3339, s.Value)
+			return t
+		}
+	}
+	return time.Time{}
+}
+
 // Release is what the newest release offers.
 type Release struct {
-	Commit string
-	Assets map[string]string // file name -> download URL
+	Commit    string
+	Published time.Time
+	Assets    map[string]string // file name -> download URL
 }
 
 // Latest reads the release.
 func Latest(ctx context.Context) (*Release, error) {
 	var r struct {
-		Target string `json:"target_commitish"`
-		Assets []struct {
+		Target    string    `json:"target_commitish"`
+		Published time.Time `json:"published_at"`
+		Assets    []struct {
 			Name string `json:"name"`
 			URL  string `json:"browser_download_url"`
 		} `json:"assets"`
@@ -73,20 +90,25 @@ func Latest(ctx context.Context) (*Release, error) {
 	if err := json.Unmarshal(body, &r); err != nil {
 		return nil, err
 	}
-	rel := &Release{Commit: r.Target, Assets: map[string]string{}}
+	rel := &Release{Commit: r.Target, Published: r.Published, Assets: map[string]string{}}
 	for _, a := range r.Assets {
 		rel.Assets[a.Name] = a.URL
 	}
 	return rel, nil
 }
 
-// Newer: the release was built from another commit than this program.
-func (r *Release) Newer(own string) bool {
+// Newer: the release was built from another commit than this program, and
+// published after this program's commit was made, so a build newer than the
+// release (a test build, say) never goes back to it.
+func (r *Release) Newer(own string, built time.Time) bool {
 	if own == "" || len(r.Commit) < 7 {
 		return false
 	}
 	n := min(len(own), len(r.Commit))
-	return !strings.EqualFold(own[:n], r.Commit[:n])
+	if strings.EqualFold(own[:n], r.Commit[:n]) {
+		return false
+	}
+	return built.IsZero() || r.Published.After(built)
 }
 
 // Target is the file to replace and how the release carries it.

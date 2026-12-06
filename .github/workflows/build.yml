@@ -201,7 +201,7 @@ jobs:
           IFS=. read -r major minor patch <<< "$name"
           code=$(( ${major:-0} * 10000 + ${minor:-0} * 100 + ${patch:-0} ))
           [ "$code" -gt 0 ] || code=$GITHUB_RUN_NUMBER
-          gradle -p android --no-daemon assembleRelease -PversionName="$name" -PversionCode="$code" -Pcommit="$GITHUB_SHA"
+          gradle -p android --no-daemon assembleRelease -PversionName="$name" -PversionCode="$code" -Pcommit="$GITHUB_SHA" -Pbuilt="$(git log -1 --format=%ct)"
           mkdir -p dist
           out=android/app/build/outputs/apk/release
           ls -la $out
@@ -260,7 +260,7 @@ jobs:
           python3 android/e2e/make_audio.py "$RUNNER_TEMP/audio"
           (cd "$RUNNER_TEMP/audio" && nohup python3 -m http.server 8339 --bind 127.0.0.1 > "$RUNNER_TEMP/audio.log" 2>&1 &)
           go build -o "$RUNNER_TEMP/gundil-music" .
-          nohup "$RUNNER_TEMP/gundil-music" -addr 127.0.0.1:8338 -data "$RUNNER_TEMP/data" -helper android/e2e/fake_helper.py -open=false > "$RUNNER_TEMP/server.log" 2>&1 &
+          nohup "$RUNNER_TEMP/gundil-music" -addr 127.0.0.1:8338 -data "$RUNNER_TEMP/data" -helper android/e2e/fake_helper.py -open=false -self-update=false > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 20); do curl -sf localhost:8338/api/info && break; sleep 1; done
       - name: Play, minimise, lock, swipe away and play offline in the emulator
         uses: reactivecircus/android-emulator-runner@v2

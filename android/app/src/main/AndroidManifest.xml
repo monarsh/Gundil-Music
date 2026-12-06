@@ -23,6 +23,7 @@
 
         <!-- The commit this APK was built from, so Updater can tell releases apart. -->
         <meta-data android:name="gundil.commit" android:value="${commit}" />
+        <meta-data android:name="gundil.built" android:value="${built}" />
 
         <receiver android:name=".Updater$Done" android:exported="false" />
 
