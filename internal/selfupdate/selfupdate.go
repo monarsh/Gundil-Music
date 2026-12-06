@@ -1,8 +1,8 @@
 // Package selfupdate keeps the server on the newest release.
 //
-// Every release is "v1.0" and is replaced on each rebuild, so a new release
-// is told apart by its commit: when the release's commit differs from the
-// commit this program was built from, the release's file for this platform
+// It follows GitHub's "latest" release. A release can be replaced by a
+// rebuild of the same version, so a new release is told apart by its commit:
+// when the release's commit differs from the commit this program was built from, the release's file for this platform
 // is downloaded, checked against SHA256SUMS.txt, and put in place of the
 // running program. The caller then restarts (see Restart).
 package selfupdate
@@ -28,7 +28,7 @@ import (
 )
 
 // ReleaseURL is the GitHub API address of the release to follow.
-var ReleaseURL = "https://api.github.com/repos/monarsh/Gundil-Music/releases/tags/v1.0"
+var ReleaseURL = "https://api.github.com/repos/monarsh/Gundil-Music/releases/latest"
 
 // Commit is the git commit this program was built from, or "".
 func Commit() string {

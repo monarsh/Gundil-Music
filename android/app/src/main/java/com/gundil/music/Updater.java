@@ -28,8 +28,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Keeps the app on the newest release. Every release is "v1.0" and is
- * replaced on each rebuild, so a new one is told apart by its commit: when
+ * Keeps the app on the newest release (GitHub's "latest"). A release can be
+ * replaced by a rebuild of the same version, so a new one is told apart by
+ * its commit: when
  * the release's commit differs from the one this APK was built from (the
  * "gundil.commit" meta-data), the APK for this phone is downloaded, checked
  * against SHA256SUMS.txt, and installed.
@@ -42,7 +43,7 @@ import java.util.concurrent.Executors;
  */
 public final class Updater {
     private static final String TAG = "GundilMusic";
-    private static final String RELEASE = "https://api.github.com/repos/monarsh/Gundil-Music/releases/tags/v1.0";
+    private static final String RELEASE = "https://api.github.com/repos/monarsh/Gundil-Music/releases/latest";
     private static final long EVERY = 6 * 3600_000L;
     private static final ExecutorService one = Executors.newSingleThreadExecutor();
 
