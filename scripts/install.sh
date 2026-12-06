@@ -115,7 +115,8 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 systemctl --user daemon-reload
 systemctl --user enable pipewire pipewire-pulse wireplumber 2>/dev/null || true
 systemctl --user restart wireplumber 2>/dev/null || true
-systemctl --user enable --now gundil-music
+systemctl --user enable gundil-music
+systemctl --user restart gundil-music  # an update must replace the running server
 
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
