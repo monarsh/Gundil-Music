@@ -25,6 +25,28 @@ What you get, laid out like YouTube Music:
 - **Crossfade** between songs (2–12 seconds, per device)
 - **Server or client**: every Windows, Linux desktop, AppImage and Pi build can be the server or connect to another Gundil Music server
 
+## What's new
+
+Each release lists its fixes and changes here, newest first. Full notes:
+[docs/release-notes](docs/release-notes).
+
+### v1.1.0 (2026-12-06)
+
+- **New: self-update.** The server, the AppImage, the Windows program and the
+  Android app check for a new release every hour and install it.
+  **About → Check for updates** installs at once.
+- **New: Sign in with Google in the Android app.** Link your YouTube Music
+  account without exporting a cookies.txt file.
+- **New: About shows the build commit** of the server and the Android app.
+- **Fix:** `install.sh` now restarts the server, so an update runs the new
+  program. It keeps the program in `~/.local/share/gundil-music/bin`, so the
+  server can update itself.
+- **Fix:** self-update never goes back to an older release.
+
+### v1.0 (2026-12-03)
+
+- The first release. See [docs/release-notes/v1.0.md](docs/release-notes/v1.0.md).
+
 Gundil Music is not affiliated with YouTube or Google. It uses YouTube Music's
 unofficial web API (through [ytmusicapi](https://github.com/sigma67/ytmusicapi))
 and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for audio, without a Google

@@ -7,7 +7,7 @@
 - Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"<version>"}`. Android versionCode = MAJOR*10000+MINOR*100+PATCH.
 - After each fix or feature: publish a NEW release without asking (user rule, 2026-12-07). Self-update only installs a newly published release.
   - Bug fix: bump PATCH (v1.1.0 -> v1.1.1). New feature: bump MINOR (v1.1.x -> v1.2.0). Breaking change: bump MAJOR.
-  - Write `docs/release-notes/<version>.md`, push to `main`, cancel the push build, dispatch `build.yml` with the new version.
+  - Write `docs/release-notes/<version>.md` and add the version's fixes and changes at the top of README.md "What's new" (user rule, 2026-12-07). Then push to `main`, cancel the push build, dispatch `build.yml` with the new version.
   - Wait for the build. If it fails, read the job log first, fix, and publish again. Then report.
 - GitHub: use `gh api` REST only. GraphQL and the GitHub MCP tools are not available.
 - New cloud session: first check `gh auth status`. The token needs the `workflow` scope to push workflow files.
