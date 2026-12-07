@@ -27,10 +27,10 @@ Simplified Technical English. Reply in English always.
 - Push to `main` without asking (user rule, 2026-12-04).
 - Commit messages end with `Co-Authored-By` and `Claude-Session` lines.
 - No model IDs in commits.
-- Runners: self-hosted only. Ask the user before using a GitHub-hosted runner.
+- Runners: GitHub-hosted (`ubuntu-24.04`, `windows-2025`) since 2026-12-07 (user rule). The self-hosted runners are no longer used by `build.yml`.
 - No iOS, macOS or ARM server builds (Pi, Orange Pi, Termux). Android APKs stay.
 
-## Self-hosted runners (2026-12-04)
+## Old self-hosted runners (2026-12-04, not used by build.yml since 2026-12-07)
 - Linux X64: `Gundil-PVE Runner 1`, `Gundil-PVE Runner 2`. Windows X64: `RnD-PC Runner 1`, `RnD-PC Runner 2`.
 - All 4 pass a full build (push build of `2f441c2`). Nothing is missing.
 - List: `gh api repos/monarsh/Gundil-Music/actions/runners`.
