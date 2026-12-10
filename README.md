@@ -30,6 +30,14 @@ What you get, laid out like YouTube Music:
 Each release lists its fixes and changes here, newest first. Full notes:
 [docs/release-notes](docs/release-notes).
 
+### v1.1.1 (2026-12-10)
+
+- **Fix:** on landscape screens (Android car head units, phones turned
+  sideways), album and playlist pages hid the Play, Edit, Download and ⋮
+  buttons behind the player bar. The cover now shrinks to fit the screen.
+- **Fix:** song titles and artists disappeared in a narrow song list. The list
+  now hides the album column and the like buttons first.
+
 ### v1.1.0 (2026-12-06)
 
 - **New: self-update.** The server, the AppImage, the Windows program and the

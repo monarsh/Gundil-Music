@@ -3,7 +3,7 @@
 ## Project
 - Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `5cc4b94`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
-- Release: Semantic Versioning `vMAJOR.MINOR.PATCH`. Latest: `v1.1.0` (2026-12-06). Each needs `docs/release-notes/<version>.md`.
+- Release: Semantic Versioning `vMAJOR.MINOR.PATCH`. Latest: `v1.1.1` (2026-12-10). Each needs `docs/release-notes/<version>.md`.
 - Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"<version>"}`. Android versionCode = MAJOR*10000+MINOR*100+PATCH.
 - After each fix or feature: publish a NEW release without asking (user rule, 2026-12-07). Self-update only installs a newly published release.
   - Bug fix: bump PATCH (v1.1.0 -> v1.1.1). New feature: bump MINOR (v1.1.x -> v1.2.0). Breaking change: bump MAJOR.
