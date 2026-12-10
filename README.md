@@ -32,6 +32,12 @@ Each release lists its fixes and changes here, newest first. Full notes:
 [releases.md](releases.md). A version with a suffix, such as `-beta.1`, is a
 pre-release.
 
+### v1.2.0-beta.1 (2026-12-10, pre-release)
+
+- **New: update channel.** **Settings → Server → Gundil Music updates**
+  chooses **Pre-releases (newest)** (default) or **Production only**. The server
+  and the Android app follow it.
+
 ### v1.1.2-beta.1 (2026-12-10, pre-release)
 
 - **Fix:** on landscape screens (Android car head units), the Play button
@@ -233,6 +239,12 @@ Gundil Music installs new releases by itself:
 | Android APKs | yes | installs the APK for the phone's CPU |
 
 A desktop program that is a client of another server updates itself as well.
+
+**Settings → Server → Gundil Music updates** chooses which releases install:
+**Pre-releases (newest)** (the default) installs every new release, a
+pre-release such as `v1.2.0-beta.1` included. **Production only** installs only
+production releases, such as `v1.2.0`. The Android app follows the setting of
+the server it uses. A desktop client follows its own default (pre-releases).
 
 **About** (avatar menu) shows the commit of each part, like `v1.0 (5cc4b94)`.
 **Check for updates** there checks at once and installs a new release right

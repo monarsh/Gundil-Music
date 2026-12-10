@@ -73,7 +73,7 @@ func TestCheckNowUpToDate(t *testing.T) {
 	ReleaseURL = srv.URL
 	defer func() { ReleaseURL = old }()
 
-	u := &Updater{}
+	u := &Updater{Production: func() bool { return true }}
 	u.st.Commit, u.st.Enabled = "abc1234def", true
 	st := u.CheckNow()
 	if st.Message != "The server is up to date." || st.Busy || st.Latest != "abc1234def" {
@@ -81,5 +81,22 @@ func TestCheckNowUpToDate(t *testing.T) {
 	}
 	if New().CheckNow().Message == "" {
 		t.Fatal("a development build says nothing")
+	}
+}
+
+func TestLatestPrerelease(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `[
+			{"tag_name":"v1.3.0-beta.1","target_commitish":"ddd","draft":true},
+			{"tag_name":"v1.2.0-beta.1","target_commitish":"bbb","prerelease":true,"published_at":"2026-12-10T10:00:00Z"},
+			{"tag_name":"v1.1.1","target_commitish":"aaa","published_at":"2026-12-09T10:00:00Z"}]`)
+	}))
+	defer srv.Close()
+	old := ReleasesURL
+	ReleasesURL = srv.URL
+	defer func() { ReleasesURL = old }()
+	rel, err := Latest(context.Background(), true)
+	if err != nil || rel.Tag != "v1.2.0-beta.1" || rel.Commit != "bbb" {
+		t.Fatalf("rel = %+v, err = %v", rel, err)
 	}
 }

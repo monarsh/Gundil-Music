@@ -29,6 +29,8 @@ type Updater struct {
 	Stop func()
 	// Auto: hourly checks are on (CheckNow works either way).
 	Auto bool
+	// Production: follow production releases only, not pre-releases.
+	Production func() bool
 
 	mu    sync.Mutex
 	st    Status
@@ -118,7 +120,7 @@ func (u *Updater) run(hourly bool, done chan struct{}) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	rel, err := Latest(ctx)
+	rel, err := Latest(ctx, u.Production == nil || !u.Production())
 	if err != nil {
 		log.Printf("self-update: %v", err)
 		tell("The server couldn't check for updates: " + err.Error())
@@ -135,7 +137,7 @@ func (u *Updater) run(hourly bool, done chan struct{}) {
 		tell("A new release is out, but " + err.Error() + ".")
 		return
 	}
-	log.Printf("self-update: installing release %.7s in %s", rel.Commit, t.Path)
+	log.Printf("self-update: installing release %s (%.7s) in %s", rel.Tag, rel.Commit, t.Path)
 	u.set(func(s *Status) { s.Message = "Downloading the new release…" })
 	if err := Install(ctx, rel, t); err != nil {
 		log.Printf("self-update: %v", err)

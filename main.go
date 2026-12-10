@@ -291,6 +291,7 @@ func main() {
 		}
 	}()
 	srv.Updater.Auto = *selfUpdate
+	srv.Updater.Production = func() bool { return cfg.Get().UpdateChannel == "production" }
 	srv.Updater.Playing = func() bool {
 		ps := pl.State()
 		return (ps.Playing && !ps.Paused) || srv.StreamedWithin(10*time.Minute)

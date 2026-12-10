@@ -44,6 +44,8 @@ import java.util.concurrent.Executors;
 public final class Updater {
     private static final String TAG = "GundilMusic";
     private static final String RELEASE = "https://api.github.com/repos/monarsh/Gundil-Music/releases/latest";
+    // All releases, pre-releases included, for the "prerelease" update channel.
+    private static final String RELEASES = "https://api.github.com/repos/monarsh/Gundil-Music/releases?per_page=30";
     private static final long EVERY = 3600_000L; // every hour
     private static final ExecutorService one = Executors.newSingleThreadExecutor();
 
@@ -139,18 +141,28 @@ public final class Updater {
         if (!force && now - prefs.getLong("updateChecked", 0) < EVERY - 60_000) return "";
         prefs.edit().putLong("updateChecked", now).apply();
 
-        JSONObject rel = new JSONObject(new String(get(RELEASE, 1 << 20), "UTF-8"));
+        // The server's Settings choose the channel; the page tells the app.
+        boolean pre = !"production".equals(prefs.getString("updateChannel", "prerelease"));
+        JSONObject rel = null;
+        long published = 0;
+        if (pre) {
+            JSONArray all = new JSONArray(new String(get(RELEASES, 8 << 20), "UTF-8"));
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject r = all.getJSONObject(i);
+                if (r.optBoolean("draft")) continue;
+                long p = published(r);
+                if (rel == null || p > published) { rel = r; published = p; }
+            }
+            if (rel == null) return "GitHub gave no release.";
+        } else {
+            rel = new JSONObject(new String(get(RELEASE, 1 << 20), "UTF-8"));
+            published = published(rel);
+        }
         String commit = rel.optString("target_commitish");
         if (commit.length() < 7) return "GitHub gave no release.";
         int n = Math.min(own.length(), commit.length());
         if (own.substring(0, n).equalsIgnoreCase(commit.substring(0, n))) return "The app is up to date.";
         // Never go back to a release published before this APK's commit was made.
-        long published = 0;
-        try {
-            java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
-            iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC")); // GitHub's form; java.time needs Android 8
-            published = iso.parse(rel.optString("published_at")).getTime();
-        } catch (Exception ignored) { }
         long built = built(app);
         if (built > 0 && published <= built) return "The app is up to date.";
 
@@ -176,9 +188,20 @@ public final class Updater {
         if (!sum.equals(sha256(apk))) throw new Exception(apkName + " does not match SHA256SUMS.txt");
         File f = new File(app.getCacheDir(), "update.apk");
         try (OutputStream out = new FileOutputStream(f)) { out.write(apk); }
-        Log.i(TAG, "update: release " + commit.substring(0, 7) + " downloaded");
+        Log.i(TAG, "update: release " + rel.optString("tag_name") + " (" + commit.substring(0, 7) + ") downloaded");
         ready = f;
         return "downloaded";
+    }
+
+    /** When GitHub published the release, in ms, or 0. */
+    private static long published(JSONObject rel) {
+        try {
+            java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
+            iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC")); // GitHub's form; java.time needs Android 8
+            return iso.parse(rel.optString("published_at")).getTime();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /** This phone's APK in the release: the one for its CPU, else the universal one. */

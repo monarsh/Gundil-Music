@@ -662,6 +662,13 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** The server's update channel: "prerelease" or "production". */
+        @JavascriptInterface
+        public void setUpdateChannel(String channel) {
+            if ("prerelease".equals(channel) || "production".equals(channel))
+                prefs(app).edit().putString("updateChannel", channel).apply();
+        }
+
         @JavascriptInterface
         public String version() {
             return Updater.describe(app);

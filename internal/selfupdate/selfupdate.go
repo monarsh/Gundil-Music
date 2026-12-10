@@ -27,8 +27,12 @@ import (
 	"time"
 )
 
-// ReleaseURL is the GitHub API address of the release to follow.
-var ReleaseURL = "https://api.github.com/repos/monarsh/Gundil-Music/releases/latest"
+// ReleaseURL is the GitHub API address of the newest production release.
+// ReleasesURL lists the releases, pre-releases included, newest first.
+var (
+	ReleaseURL  = "https://api.github.com/repos/monarsh/Gundil-Music/releases/latest"
+	ReleasesURL = "https://api.github.com/repos/monarsh/Gundil-Music/releases?per_page=30"
+)
 
 // Commit is the git commit this program was built from, or "".
 func Commit() string {
@@ -68,29 +72,55 @@ func Built() time.Time {
 
 // Release is what the newest release offers.
 type Release struct {
+	Tag       string // e.g. v1.2.0-beta.1
 	Commit    string
 	Published time.Time
 	Assets    map[string]string // file name -> download URL
 }
 
-// Latest reads the release.
-func Latest(ctx context.Context) (*Release, error) {
-	var r struct {
-		Target    string    `json:"target_commitish"`
-		Published time.Time `json:"published_at"`
-		Assets    []struct {
-			Name string `json:"name"`
-			URL  string `json:"browser_download_url"`
-		} `json:"assets"`
+type release struct {
+	Tag       string    `json:"tag_name"`
+	Target    string    `json:"target_commitish"`
+	Draft     bool      `json:"draft"`
+	Published time.Time `json:"published_at"`
+	Assets    []struct {
+		Name string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	} `json:"assets"`
+}
+
+// Latest reads the release to follow: with pre, the newest published
+// release, pre-releases included; else the newest production release.
+func Latest(ctx context.Context, pre bool) (*Release, error) {
+	var r release
+	if pre {
+		body, err := get(ctx, ReleasesURL, 8<<20)
+		if err != nil {
+			return nil, err
+		}
+		var all []release
+		if err := json.Unmarshal(body, &all); err != nil {
+			return nil, err
+		}
+		found := false
+		for _, a := range all {
+			if !a.Draft && (!found || a.Published.After(r.Published)) {
+				r, found = a, true
+			}
+		}
+		if !found {
+			return nil, errors.New("no published release")
+		}
+	} else {
+		body, err := get(ctx, ReleaseURL, 1<<20)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(body, &r); err != nil {
+			return nil, err
+		}
 	}
-	body, err := get(ctx, ReleaseURL, 1<<20)
-	if err != nil {
-		return nil, err
-	}
-	if err := json.Unmarshal(body, &r); err != nil {
-		return nil, err
-	}
-	rel := &Release{Commit: r.Target, Published: r.Published, Assets: map[string]string{}}
+	rel := &Release{Tag: r.Tag, Commit: r.Target, Published: r.Published, Assets: map[string]string{}}
 	for _, a := range r.Assets {
 		rel.Assets[a.Name] = a.URL
 	}

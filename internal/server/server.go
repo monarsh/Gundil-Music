@@ -493,6 +493,8 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 		// person has a YouTube Music account songs can play with.
 		"signInCheck":   s.YT.SignInCheckState(),
 		"accountLinked": len(s.accountCookies(r)) > 0,
+		// Which releases self-update installs, for the Android app too.
+		"updateChannel": s.Settings.Get().UpdateChannel,
 	})
 }
 

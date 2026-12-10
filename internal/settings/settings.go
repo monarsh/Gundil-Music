@@ -17,6 +17,11 @@ type Settings struct {
 	AudioQuality string `json:"audioQuality"` // low | normal | high, for playing on the server
 	AutoUpdate   bool   `json:"autoUpdate"`   // update yt-dlp and ytmusicapi daily
 
+	// Which Gundil Music releases self-update installs: "prerelease" (the
+	// newest release, pre-releases included) or "production" (only the
+	// newest production release).
+	UpdateChannel string `json:"updateChannel"`
+
 	// With accounts: may people create their own account from the sign-in
 	// screen, and the code they must give (none: anyone on the network).
 	SignUp     bool   `json:"signUp"`
@@ -85,6 +90,9 @@ func clean(s Settings) Settings {
 	if s.AudioQuality == "" {
 		s.AudioQuality = "normal"
 	}
+	if s.UpdateChannel == "" {
+		s.UpdateChannel = "prerelease"
+	}
 	s.InviteCode = strings.TrimSpace(s.InviteCode)
 	return s
 }
@@ -104,6 +112,11 @@ func Validate(s Settings) error {
 	case "low", "normal", "high":
 	default:
 		return errors.New("audio quality must be low, normal or high")
+	}
+	switch s.UpdateChannel {
+	case "prerelease", "production":
+	default:
+		return errors.New("update channel must be prerelease or production")
 	}
 	return nil
 }

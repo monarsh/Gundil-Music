@@ -4,7 +4,7 @@
 - Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: see `git log`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
 - Release: Semantic Versioning `vMAJOR.MINOR.PATCH[-beta.N]`. Each version needs `docs/release-notes/<version>.md`.
-- Latest production: `v1.1.1` (2026-12-10). Latest pre-release: `v1.1.2-beta.1` (2026-12-10).
+- Latest production: `v1.1.1` (2026-12-10). Latest pre-release: `v1.2.0-beta.1` (2026-12-10).
 - Release rules (user rule, 2026-12-10):
   - Every fix or change: publish a pre-release with a tag, without asking. Example: `v1.1.2-beta.1`, then `-beta.2`.
   - Bug fix: next PATCH. New feature: next MINOR. Breaking change: next MAJOR. Then `-beta.N`.
@@ -13,6 +13,10 @@
   - Every publish: write `docs/release-notes/<version>.md` and add the version at the top of README.md "What's new".
   - After every fix or change: update HANDOVER.md, commit, push to `main` (and the session branch).
   - Then cancel the push build and dispatch `build.yml` (ref `main`, input `version`). Wait for it; on failure read the job log, fix, publish again.
+- Update channel (v1.2.0-beta.1): server setting `updateChannel` = `prerelease` (default) or `production`. Settings → Server → Gundil Music updates (admin only).
+  - Server: `selfupdate.Latest(ctx, pre)`. pre reads `/releases?per_page=30` and takes the newest published non-draft; else `/releases/latest`.
+  - `/api/info` gives `updateChannel`. The page calls `GundilAndroid.setUpdateChannel(ch)`; the app keeps it in prefs `updateChannel` for `Updater.java`.
+  - Devices on v1.1.1 follow production only. They get the channel feature with the next production release.
 - `build.yml`: a version with `-` is published as a pre-release and not marked latest. A version without `-` becomes latest.
 - Android versionCode = MAJOR*1000000 + MINOR*10000 + PATCH*100 + n. n = pre-release number (max 98), or 99 for production.
 - Runners: `build.yml` picks by visibility. Public repo: GitHub-hosted (`ubuntu-24.04`, `windows-2025`). Private repo: self-hosted (`self-hosted, Linux, X64` and `self-hosted, Windows, X64`). Repo is public now.

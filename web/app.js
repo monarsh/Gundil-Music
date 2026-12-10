@@ -937,6 +937,8 @@ async function setMode(mode) {
   }
 }
 
+/* The Android app follows the server's update channel. */
+const tellAppChannel = ch => { try { if (ch && window.GundilAndroid && window.GundilAndroid.setUpdateChannel) window.GundilAndroid.setUpdateChannel(ch); } catch { /* older app */ } };
 const appVersion = () => { try { return window.GundilAndroid ? window.GundilAndroid.version() : ''; } catch { return ''; } };
 const inAndroidApp = () => !!(window.GundilAndroid && window.GundilAndroid.fullscreen);
 let fsByRotation = false; // full screen because the phone was turned sideways
@@ -3088,12 +3090,13 @@ function renderSettings(d) {
     ${setRow('Region', 'Which country Home, Explore and charts are for', `<select data-set="region">${options(regions, st.region || '')}</select>`)}
     ${setRow('Language', 'Language of YouTube Music titles and sections', `<select data-set="language">${options(langs, st.language || 'en')}</select>`)}
     ${setRow('Speaker audio quality', 'When the server plays to its speaker or Bluetooth', `<select data-set="audioQuality">${options(QUALITY, st.audioQuality || 'normal')}</select>`)}
+    ${setRow('Gundil Music updates', 'Which releases the server and the Android app install by themselves', `<select data-set="updateChannel">${options([['prerelease', 'Pre-releases (newest)'], ['production', 'Production only']], st.updateChannel || 'prerelease')}</select>`)}
     ${setRow('Update YouTube support daily', last && last.time ? `Last updated ${new Date(last.time * 1000).toLocaleString()}` : 'Installs new yt-dlp and ytmusicapi versions when YouTube changes', switchBtn('autoUpdate', !!st.autoUpdate))}
     <div class="set-row"><div class="set-text"><b>Update YouTube support now</b></div><button class="btn small" data-set="yt-update">${icon('refresh')}Update</button></div>
     <h3>History</h3>
     <div class="set-row"><div class="set-text"><b>Clear watch history</b><span>Songs you played${me ? '' : ', on this server'}</span></div><button class="btn small" data-set="clear-history">Clear</button></div>
     <div class="set-row"><div class="set-text"><b>Clear search history</b></div><button class="btn small" data-set="clear-searches">Clear</button></div>`;
-  if (!admin) for (const el of body.querySelectorAll('[data-set=region], [data-set=language], [data-set=audioQuality], [data-set=autoUpdate], [data-set=yt-update]')) el.disabled = true;
+  if (!admin) for (const el of body.querySelectorAll('[data-set=region], [data-set=language], [data-set=audioQuality], [data-set=updateChannel], [data-set=autoUpdate], [data-set=yt-update]')) el.disabled = true;
 }
 
 async function saveServerSetting(change) {
@@ -3109,6 +3112,7 @@ function settingsChanged(now, fromNotice) {
   const old = S.settings;
   if (fromNotice && old) now = { ...now, inviteCode: old.inviteCode };
   S.settings = now;
+  tellAppChannel(now.updateChannel);
   if (old && (old.region !== now.region || old.language !== now.language)) {
     ytCache.clear();
     toast(now.region ? `YouTube Music results now for ${displayName('region', now.region)}` : 'YouTube Music region set to default');
@@ -3176,6 +3180,7 @@ async function runYtUpdate(b, done) {
   try {
     const r = await api('youtube/update', 'POST', {});
     S.info = await api('info');
+    tellAppChannel(S.info.updateChannel);
     toast(r.message);
     if (done) done();
   } catch (err) {
@@ -3550,7 +3555,7 @@ function connectEvents() {
   const es = new EventSource('/api/events');
   es.addEventListener('open', async () => {
     serverQVer = -1; // the server may have restarted
-    try { S.info = await api('info'); checkPageBuild(); } catch { /* ignore */ }
+    try { S.info = await api('info'); tellAppChannel(S.info.updateChannel); checkPageBuild(); } catch { /* ignore */ }
   });
   es.addEventListener('player', e => applyServer(JSON.parse(e.data)));
   es.addEventListener('state', async () => { try { setUser(await api('state')); } catch { /* ignore */ } });
@@ -3752,6 +3757,7 @@ async function init() {
   try {
     const [info, user, server] = await Promise.all([api('info'), api('state'), api('player')]);
     S.info = info;
+    tellAppChannel(info.updateChannel);
     pageBuild = info.webBuild || '';
     setTimeout(signInNotice, 1500);
     S.server = server;
