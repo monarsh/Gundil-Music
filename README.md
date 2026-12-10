@@ -32,6 +32,12 @@ Each release lists its fixes and changes here, newest first. Full notes:
 [releases.md](releases.md). A version with a suffix, such as `-beta.1`, is a
 pre-release.
 
+### v1.2.0-beta.2 (2026-12-11, pre-release)
+
+- **New: car layout.** On landscape touch screens (Android car head units),
+  navigation moves to a bottom bar, and album and playlist pages keep the
+  cover, title and buttons fixed on the left while the songs scroll on the right.
+
 ### v1.2.0-beta.1 (2026-12-10, pre-release)
 
 - **New: update channel.** **Settings → Server → Gundil Music updates**

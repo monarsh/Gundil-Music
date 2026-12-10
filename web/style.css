@@ -786,3 +786,48 @@ body.desk-fs #bar #seek { left: 20px; right: 20px; top: 12px; width: auto; }
 body.desk-fs #bar .icon-btn, body.desk-fs .b-sub, body.desk-fs .b-time { color: #fff; }
 body.desk-fs.fs-idle #bar { opacity: 0; pointer-events: none; }
 body.desk-fs.fs-idle, body.desk-fs.fs-idle .pp-art.fs { cursor: none; }
+
+/* ---------- landscape touch screens: Android car head units, tablets turned sideways ----------
+   #app.land is set by landLayout() in app.js. Bottom navigation instead of the side guide;
+   album and playlist pages keep the cover, title and buttons fixed on the left while the
+   songs scroll on the right. */
+#land-back, .land-only { display: none; }
+#app.land { --top-h: 56px; --bar-h: 64px; --nav-h: calc(56px + env(safe-area-inset-bottom)); --guide-w: 0px; --pad: 24px;
+  --land-h: calc(100dvh - var(--top-h) - var(--bar-h) - var(--nav-h) - 16px); --land-text: 196px; }
+#app.land #guide, #app.land #guide-btn { display: none !important; }
+#app.land #land-back { display: inline-grid; }
+#app.land .land-only { display: inline-grid; }
+#app.land .tb-left { width: auto; }
+#app.land #topbar { border-bottom: 0; }
+#app.land #bottomnav { position: absolute; left: 0; right: 0; bottom: 0; height: var(--nav-h); z-index: 41; display: flex; background: var(--raised); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+#app.land #bottomnav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--text2); }
+#app.land #bottomnav a.on { color: var(--text); }
+#app.land .detail { grid-template-columns: minmax(280px, 42%) minmax(0, 1fr); gap: 32px; margin-top: 0; }
+#app.land .detail-head { position: sticky; top: 0; height: var(--land-h); justify-content: center; overflow: hidden; }
+#app.land .detail-art { width: auto; height: auto; max-width: none; flex: none; width: clamp(56px, calc(var(--land-h) - var(--land-text)), 420px); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+#app.land .detail-head h1 { font-size: 30px; margin-top: 16px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app.land .detail-meta { margin-top: 6px; font-size: 15px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app.land .detail-desc { display: none; }
+#app.land .detail-actions { margin-top: 16px; gap: 14px; }
+#app.land .detail-actions .circle-btn { background: rgba(255, 255, 255, .12); border-color: transparent; }
+#app.land .detail-actions .land-shuffle { order: 1; width: 48px; height: 48px; margin-left: 4px; }
+#app.land .detail-actions .land-shuffle svg { width: 28px; height: 28px; }
+#app.land .detail-actions .play-circle { order: 2; }
+#app.land .detail .row { padding: 10px 4px; border-bottom: 0; gap: 16px; }
+#app.land .detail .thumb { width: 56px; height: 56px; border-radius: 4px; }
+#app.land .detail .row-title { font-size: 17px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#app.land .detail .row-sub { font-size: 15px; }
+#app.land .detail .row-col, #app.land .detail .row-plays { display: none; }
+#app.land .row-actions { visibility: visible; }
+#app.land .detail .row-actions .rate, #app.land .detail .row-actions .rated:not(.like-on) { display: none; }
+#app.land .detail .row-actions .rated.like-on { display: inline-grid; }
+@media (max-height: 520px) {
+  #app.land { --top-h: 48px; --bar-h: 56px; --nav-h: calc(48px + env(safe-area-inset-bottom)); --land-text: 128px; }
+  #app.land #bottomnav a span { display: none; }
+  #app.land .detail-head h1 { font-size: 20px; margin-top: 8px; }
+  #app.land .detail-meta + .detail-meta { display: none; }
+  #app.land .detail-meta { margin-top: 2px; font-size: 13px; }
+  #app.land .detail-actions { margin-top: 8px; gap: 8px; }
+  #app.land .detail-actions .circle-btn.lg { width: 40px; height: 40px; }
+  #app.land .detail-actions .play-circle { width: 52px; height: 52px; }
+}

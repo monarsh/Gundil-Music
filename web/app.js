@@ -941,6 +941,15 @@ async function setMode(mode) {
 const tellAppChannel = ch => { try { if (ch && window.GundilAndroid && window.GundilAndroid.setUpdateChannel) window.GundilAndroid.setUpdateChannel(ch); } catch { /* older app */ } };
 const appVersion = () => { try { return window.GundilAndroid ? window.GundilAndroid.version() : ''; } catch { return ''; } };
 const inAndroidApp = () => !!(window.GundilAndroid && window.GundilAndroid.fullscreen);
+
+/* Landscape touch screens (Android car head units, tablets turned sideways):
+   bottom navigation, and album and playlist pages in two fixed columns. */
+const LAND = '(orientation: landscape) and (min-width: 761px) and (max-height: 800px)';
+function landLayout() {
+  const on = matchMedia(LAND).matches && (inAndroidApp() || matchMedia('(any-pointer: coarse)').matches);
+  $('#app').classList.toggle('land', on);
+}
+addEventListener('resize', landLayout);
 let fsByRotation = false; // full screen because the phone was turned sideways
 
 /* On a computer, full screen is YouTube Music's desktop one: the video
@@ -1763,7 +1772,7 @@ async function viewAlbum(id) {
     meta2: [a.trackCount ? plural(+a.trackCount, 'song') : '', esc(a.duration)].filter(Boolean).join(' • '),
     desc: a.description,
     actions: `<button class="circle-btn lg" data-act="toggle-save" data-k="${k}" title="${saved ? 'Remove from library' : 'Save to library'}" aria-label="${saved ? 'Remove from library' : 'Save to library'}">${icon(saved ? 'libDone' : 'libAdd')}</button>
-      <button class="play-circle" data-act="list-play" data-list="${list}" aria-label="Play">${icon('play')}</button>${dlButton(list)}
+      <button class="icon-btn land-only land-shuffle" data-act="list-shuffle" data-list="${list}" aria-label="Shuffle">${icon('shuffle')}</button><button class="play-circle" data-act="list-play" data-list="${list}" aria-label="Play">${icon('play')}</button>${dlButton(list)}
       <button class="circle-btn lg" data-act="item-menu" data-k="${k}" aria-label="More actions">${icon('more')}</button>`,
     rows,
     after: a.other && a.other.length ? shelf({ title: 'Other versions', items: a.other }) : '',
@@ -1791,7 +1800,7 @@ async function viewPlaylist(id) {
         ? `<button class="circle-btn lg" data-act="list-shuffle" data-list="${list}" aria-label="Shuffle">${icon('shuffle')}</button>
            <button class="play-circle" data-act="list-play" data-list="${list}" aria-label="Play">${icon('play')}</button>${dlButton(list)}`
         : `<button class="circle-btn lg" data-act="edit-playlist" data-id="${own.id}" aria-label="Edit playlist">${icon('edit')}</button>
-           <button class="play-circle" data-act="list-play" data-list="${list}" aria-label="Play">${icon('play')}</button>${dlButton(list)}
+           <button class="icon-btn land-only land-shuffle" data-act="list-shuffle" data-list="${list}" aria-label="Shuffle">${icon('shuffle')}</button><button class="play-circle" data-act="list-play" data-list="${list}" aria-label="Play">${icon('play')}</button>${dlButton(list)}
            <button class="circle-btn lg" data-act="own-menu" data-k="${k}" data-list="${list}" aria-label="More actions">${icon('more')}</button>`,
       rows: own.tracks.length ? own.tracks.map((t, i) => songRow(t, list, i, { albumCol: !mobile(), drag: !own.auto && own.tracks.length > 1 })).join('')
         : emptyHTML(own.auto ? 'like' : 'playlistAdd', own.auto ? 'No liked songs yet' : 'This playlist is empty', own.auto ? 'Tap the thumbs up on a song to add it here.' : 'Use “Save to playlist” on any song to add it.'),
@@ -1808,7 +1817,7 @@ async function viewPlaylist(id) {
     meta2: [esc(p.views), p.trackCount ? plural(+p.trackCount, 'song') : '', esc(p.duration)].filter(Boolean).join(' • '),
     desc: p.description,
     actions: `<button class="circle-btn lg" data-act="toggle-save" data-k="${k}" aria-label="${saved ? 'Remove from library' : 'Save to library'}">${icon(saved ? 'libDone' : 'libAdd')}</button>
-      <button class="play-circle" data-act="list-play" data-list="${list}" aria-label="Play">${icon('play')}</button>${dlButton(list)}
+      <button class="icon-btn land-only land-shuffle" data-act="list-shuffle" data-list="${list}" aria-label="Shuffle">${icon('shuffle')}</button><button class="play-circle" data-act="list-play" data-list="${list}" aria-label="Play">${icon('play')}</button>${dlButton(list)}
       <button class="circle-btn lg" data-act="item-menu" data-k="${k}" aria-label="More actions">${icon('more')}</button>`,
     rows: p.tracks.map((t, i) => songRow(t, list, i, { albumCol: !mobile() })).join('') || emptyHTML('queue', 'This playlist is empty', ''),
   });
@@ -3395,6 +3404,7 @@ document.addEventListener('click', async e => {
         return;
       }
       case 'card-play': e.preventDefault(); if (item) await playItem(item); return;
+      case 'back': return void history.back();
       case 'artist-shuffle': return void artistPlay(item, 'shuffle');
       case 'artist-radio': return void artistPlay(item, 'radio');
       case 'list-play': case 'list-shuffle': {
@@ -3577,6 +3587,7 @@ function connectEvents() {
 function staticIcons() {
   const set = (sel, name) => { for (const el of $$(sel)) el.innerHTML = icon(name) + el.innerHTML; };
   set('#guide-btn', 'menu');
+  set('#land-back', 'back');
   set('.search-ico', 'search');
   set('.search-back', 'back');
   set('.search-clear', 'close');
@@ -3747,6 +3758,7 @@ function setUpGestures() {
 
 async function init() {
   staticIcons();
+  landLayout();
   setUpGestures();
   try {
     S.session = await api('session');
