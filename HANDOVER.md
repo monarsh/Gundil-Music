@@ -1,14 +1,22 @@
 # Handover: Gundil Music
 
 ## Project
-- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: `5cc4b94`.
+- Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: see `git log`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
-- Release: Semantic Versioning `vMAJOR.MINOR.PATCH`. Latest: `v1.1.2` (2026-12-10). Each needs `docs/release-notes/<version>.md`.
-- Rebuild: dispatch `build.yml` on ref `main`, input `{"version":"<version>"}`. Android versionCode = MAJOR*10000+MINOR*100+PATCH.
-- After each fix or feature: publish a NEW release without asking (user rule, 2026-12-07). Self-update only installs a newly published release.
-  - Bug fix: bump PATCH (v1.1.0 -> v1.1.1). New feature: bump MINOR (v1.1.x -> v1.2.0). Breaking change: bump MAJOR.
-  - Write `docs/release-notes/<version>.md` and add the version's fixes and changes at the top of README.md "What's new" (user rule, 2026-12-07). Then push to `main`, cancel the push build, dispatch `build.yml` with the new version.
-  - Wait for the build. If it fails, read the job log first, fix, and publish again. Then report.
+- Release: Semantic Versioning `vMAJOR.MINOR.PATCH[-beta.N]`. Each version needs `docs/release-notes/<version>.md`.
+- Latest production: `v1.1.1` (2026-12-10). Latest pre-release: `v1.1.2-beta.1` (2026-12-10).
+- Release rules (user rule, 2026-12-10):
+  - Every fix or change: publish a pre-release with a tag, without asking. Example: `v1.1.2-beta.1`, then `-beta.2`.
+  - Bug fix: next PATCH. New feature: next MINOR. Breaking change: next MAJOR. Then `-beta.N`.
+  - Production release only when the user asks. It concludes the pre-releases before it (e.g. `v1.2.0`).
+  - On a production release: add its concluded notes at the top of `releases.md`.
+  - Every publish: write `docs/release-notes/<version>.md` and add the version at the top of README.md "What's new".
+  - After every fix or change: update HANDOVER.md, commit, push to `main` (and the session branch).
+  - Then cancel the push build and dispatch `build.yml` (ref `main`, input `version`). Wait for it; on failure read the job log, fix, publish again.
+- `build.yml`: a version with `-` is published as a pre-release and not marked latest. A version without `-` becomes latest.
+- Android versionCode = MAJOR*1000000 + MINOR*10000 + PATCH*100 + n. n = pre-release number (max 98), or 99 for production.
+- Runners: `build.yml` picks by visibility. Public repo: GitHub-hosted (`ubuntu-24.04`, `windows-2025`). Private repo: self-hosted (`self-hosted, Linux, X64` and `self-hosted, Windows, X64`). Repo is public now.
+- Broken drafts: 3 draft releases `v1.1.2` (0 assets) were left by a GitHub 500 error. This session can't delete releases (403). The user deletes them on GitHub. No tag `v1.1.2` exists.
 - GitHub: use `gh api` REST only. GraphQL and the GitHub MCP tools are not available.
 - New cloud session: first check `gh auth status`. The token needs the `workflow` scope to push workflow files.
 
@@ -27,7 +35,6 @@ Simplified Technical English. Reply in English always.
 - Push to `main` without asking (user rule, 2026-12-04).
 - Commit messages end with `Co-Authored-By` and `Claude-Session` lines.
 - No model IDs in commits.
-- Runners: GitHub-hosted (`ubuntu-24.04`, `windows-2025`) since 2026-12-07 (user rule). The self-hosted runners are no longer used by `build.yml`.
 - No iOS, macOS or ARM server builds (Pi, Orange Pi, Termux). Android APKs stay.
 
 ## Old self-hosted runners (2026-12-04, not used by build.yml since 2026-12-07)
@@ -80,7 +87,7 @@ Simplified Technical English. Reply in English always.
 - Android: reload page with `?resume=1` when the WebView renderer dies.
 - Android: one-time battery optimisation prompt.
 - Android: `getDefaultVideoPoster()` returns a 1x1 bitmap. A null poster crashed the app in the WebView (`4b89965`).
-- CI on self-hosted runners only; no ARM server builds.
+- No ARM server builds.
 
 ## Useful facts
 - Release v1.0 files: linux-amd64, AppImage, windows zip, 3 Android APKs, install.sh, update-youtube.sh, SHA256SUMS.txt.

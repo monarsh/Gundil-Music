@@ -28,9 +28,11 @@ What you get, laid out like YouTube Music:
 ## What's new
 
 Each release lists its fixes and changes here, newest first. Full notes:
-[docs/release-notes](docs/release-notes).
+[docs/release-notes](docs/release-notes). Production release notes:
+[releases.md](releases.md). A version with a suffix, such as `-beta.1`, is a
+pre-release.
 
-### v1.1.2 (2026-12-10)
+### v1.1.2-beta.1 (2026-12-10, pre-release)
 
 - **Fix:** on landscape screens (Android car head units), the Play button
   almost touched the player's timeline. The header now leaves about 30 pixels
