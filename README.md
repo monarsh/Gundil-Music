@@ -30,6 +30,14 @@ What you get, laid out like YouTube Music:
 Each release lists its fixes and changes here, newest first. Full notes:
 [docs/release-notes](docs/release-notes).
 
+### v1.1.2 (2026-12-10)
+
+- **Fix:** on landscape screens (Android car head units), the Play button
+  almost touched the player's timeline. The header now leaves about 30 pixels
+  above the player bar.
+- **Fix:** some v1.1.1 size rules were ignored by the browser. They now apply,
+  and phones turned sideways show a small cover again.
+
 ### v1.1.1 (2026-12-10)
 
 - **Fix:** on landscape screens (Android car head units, phones turned
