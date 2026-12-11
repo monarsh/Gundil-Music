@@ -32,6 +32,12 @@ Each release lists its fixes and changes here, newest first. Full notes:
 [releases.md](releases.md). A version with a suffix, such as `-beta.1`, is a
 pre-release.
 
+### v1.2.0-beta.3 (2026-12-11, pre-release)
+
+- **New: deploy scripts.** `scripts/deploy/install.sh`, `reset.sh` and
+  `uninstall.sh` install, reset and remove Gundil Music on a Linux server from
+  your computer over SSH. See "Deploying to a server from your computer".
+
 ### v1.2.0-beta.2 (2026-12-11, pre-release)
 
 - **New: car layout.** On landscape touch screens (Android car head units),
@@ -219,6 +225,32 @@ Open the printed address (default `http://<this-machine>:8338`).
 Region, language, the server's audio quality and the daily update can also be
 changed in the app under **Settings**. They're saved in `<data>/settings.json`
 and take priority over these options.
+
+## Deploying to a server from your computer
+
+`scripts/deploy/` installs, resets and removes Gundil Music on a Linux server
+over SSH. Run them from a copy of this repository on your computer (Linux,
+macOS, or Git Bash on Windows). Log in as the user that runs the music, not
+root. `sudo` on the server may ask for its password.
+
+| Command | What it does |
+|---|---|
+| `scripts/deploy/install.sh user@host` | Installs or updates: the newest release, pre-releases included. Your data stays. |
+| `scripts/deploy/install.sh user@host --production` | Installs the newest production release. |
+| `scripts/deploy/install.sh user@host --version v1.2.0-beta.3` | Installs this release. |
+| `scripts/deploy/install.sh user@host --build` | Builds the program here with Go for the server's CPU (ARM boards too), then installs it. |
+| `scripts/deploy/install.sh user@host --binary FILE` | Installs this program file. |
+| `scripts/deploy/reset.sh user@host` | Deletes the data (library, accounts, settings, YouTube sign-in) for a fresh start. The program stays. |
+| `scripts/deploy/uninstall.sh user@host` | Removes the service, the program and the YouTube libraries. The data stays. |
+| `scripts/deploy/uninstall.sh user@host --purge` | Also deletes the data. |
+
+- `install.sh` checks a downloaded release against `SHA256SUMS.txt`, runs
+  `scripts/install.sh` on the server, and then shows the running version.
+  `--port N` sets the port (default 8338).
+- `reset.sh` and `uninstall.sh --purge` first save the data to
+  `~/gundil-music-backup-<time>.tar.gz` on the server. They ask before they
+  delete; `-y` skips the question.
+- Other SSH options: `GUNDIL_SSH_OPTS="-o Port=2222 -i ~/.ssh/key" scripts/deploy/install.sh user@host`.
 
 ## Updating Gundil Music
 
