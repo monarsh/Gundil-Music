@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Resets Gundil Music on a Linux server to a fresh start, from your computer over SSH.
 #
-#   scripts/deploy/reset.sh user@host [-y]
+#   scripts/deploy-reset.sh user@host [-y]
 #
 # Deletes the server's data: library, playlists, likes, history, accounts,
 # settings and the linked YouTube account. The program and the YouTube
@@ -20,13 +20,13 @@ if [ "${1:-}" = --remote ]; then  # on the server
     rm -rf "$DATA"
   fi
   systemctl --user start gundil-music 2>/dev/null && echo "The server started with fresh data." \
-    || echo "No gundil-music service here: install it with scripts/deploy/install.sh."
+    || echo "No gundil-music service here: install it with scripts/deploy-install.sh."
   exit 0
 fi
 
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")"
-. ./common.sh
+. ./deploy-common.sh
 TARGET="" YES=0
 for a in "$@"; do
   case "$a" in

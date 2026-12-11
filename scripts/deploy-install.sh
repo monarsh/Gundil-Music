@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs or updates Gundil Music on a Linux server, from your computer over SSH.
 #
-#   scripts/deploy/install.sh user@host [options]
+#   scripts/deploy-install.sh user@host [options]
 #
 #   --version vX.Y.Z   install this release, e.g. v1.2.0-beta.2 or v1.2.0
 #   --production       install the newest production release
@@ -16,7 +16,7 @@
 set -euo pipefail
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")"
-. ./common.sh
+. ./deploy-common.sh
 
 TARGET="" VERSION="" PRODUCTION=0 BINARY="" BUILD=0 PORT=8338
 while [ $# -gt 0 ]; do
@@ -56,7 +56,7 @@ if [ -n "$BINARY" ]; then
 elif [ "$BUILD" = 1 ]; then
   command -v go >/dev/null || die "--build needs Go installed here"
   say "Building for linux/$GOARCH"
-  (cd ../.. && CGO_ENABLED=0 GOOS=linux GOARCH=$GOARCH GOARM=${GOARM:-} go build -trimpath -o "$PROG" .)
+  (cd .. && CGO_ENABLED=0 GOOS=linux GOARCH=$GOARCH GOARM=${GOARM:-} go build -trimpath -o "$PROG" .)
 else
   [ "$GOARCH" = amd64 ] || die "releases have x86-64 programs only; use --build for $ARCH"
   if [ -z "$VERSION" ]; then
@@ -78,7 +78,7 @@ chmod +x "$PROG"
 
 say "Installing on $TARGET (sudo may ask for the server password)"
 dir="/tmp/gundil-deploy-$$"
-put "$dir" ../install.sh "$PROG"
+put "$dir" ./install.sh "$PROG"
 rsh "cd '$dir' && GUNDIL_PORT=$PORT bash install.sh './$(basename "$PROG")'; s=\$?; rm -rf '$dir'; exit \$s"
 
 say "Checking the server"

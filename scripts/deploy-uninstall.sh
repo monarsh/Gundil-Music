@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Removes Gundil Music from a Linux server, from your computer over SSH.
 #
-#   scripts/deploy/uninstall.sh user@host [-y] [--purge]
+#   scripts/deploy-uninstall.sh user@host [-y] [--purge]
 #
 # Removes the service, the program, the YouTube libraries
 # (~/.local/share/gundil-music) and the headless Bluetooth settings.
@@ -40,7 +40,7 @@ fi
 
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")"
-. ./common.sh
+. ./deploy-common.sh
 TARGET="" YES=0 PURGE=0
 for a in "$@"; do
   case "$a" in

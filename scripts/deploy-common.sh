@@ -1,6 +1,6 @@
 # Shared by the deploy scripts. They run on your computer and work on a
 # Linux server over SSH. Extra ssh/scp options: GUNDIL_SSH_OPTS, for example
-#   GUNDIL_SSH_OPTS="-o Port=2222 -i ~/.ssh/pi_key" scripts/deploy/install.sh pi@192.168.1.20
+#   GUNDIL_SSH_OPTS="-o Port=2222 -i ~/.ssh/pi_key" scripts/deploy-install.sh pi@192.168.1.20
 # Log in as the user that runs Gundil Music on the server, not as root.
 
 REPO="monarsh/Gundil-Music"
