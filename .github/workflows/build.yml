@@ -163,6 +163,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle # fewer downloads from Maven Central, which answers 429 at busy times
       # Gradle from GitHub (services.gradle.org timed out from the old self-hosted runners).
       - name: Gradle
         run: |
@@ -210,7 +211,10 @@ jobs:
           code=$(( ${major:-0} * 1000000 + ${minor:-0} * 10000 + ${patch:-0} * 100 + n ))
           [ "$code" -gt 0 ] || code=$GITHUB_RUN_NUMBER
           echo "versionName $name, versionCode $code"
-          gradle -p android --no-daemon assembleRelease -PversionName="$name" -PversionCode="$code" -Pcommit="$GITHUB_SHA" -Pbuilt="$(git log -1 --format=%ct)"
+          for try in 1 2 3; do  # Maven Central sometimes answers 429 Too Many Requests
+            gradle -p android --no-daemon assembleRelease -PversionName="$name" -PversionCode="$code" -Pcommit="$GITHUB_SHA" -Pbuilt="$(git log -1 --format=%ct)" && break
+            [ $try = 3 ] && exit 1; sleep 60
+          done
           mkdir -p dist
           out=android/app/build/outputs/apk/release
           ls -la $out
@@ -246,6 +250,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle # fewer downloads from Maven Central, which answers 429 at busy times
       # Gradle from GitHub (services.gradle.org timed out from the old self-hosted runners).
       - name: Gradle
         run: |
@@ -268,7 +273,11 @@ jobs:
           fi
           [ -r /dev/kvm ] && [ -w /dev/kvm ] || { echo "::error::No access to /dev/kvm on this runner"; ls -l /dev/kvm || true; exit 1; }
       - name: Build debug APK
-        run: gradle -p android --no-daemon assembleDebug
+        run: |
+          for try in 1 2 3; do  # Maven Central sometimes answers 429 Too Many Requests
+            gradle -p android --no-daemon assembleDebug && break
+            [ $try = 3 ] && exit 1; sleep 60
+          done
       - name: Start a test server (stand-in YouTube helper and test audio)
         run: |
           python3 android/e2e/make_audio.py "$RUNNER_TEMP/audio"
