@@ -5,13 +5,15 @@
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
 - Release: Semantic Versioning `vMAJOR.MINOR.PATCH[-beta.N]`. Each version needs `docs/release-notes/<version>.md`.
 - Latest production: `v1.1.1` (2026-12-10). Latest pre-release: `v1.2.0-beta.4` (2026-12-11).
-- Release rules (user rule, 2026-12-10):
+- Release rules (user rule, 2026-12-10, restated 2026-12-11):
   - Every fix or change: publish a pre-release with a tag, without asking. Example: `v1.1.2-beta.1`, then `-beta.2`.
   - Bug fix: next PATCH. New feature: next MINOR. Breaking change: next MAJOR. Then `-beta.N`.
   - Production release only when the user asks. It concludes the pre-releases before it (e.g. `v1.2.0`).
   - On a production release: add its concluded notes at the top of `releases.md`.
   - Every publish: write `docs/release-notes/<version>.md` and add the version at the top of README.md "What's new".
   - After every fix or change: update HANDOVER.md, commit, push to `main` (and the session branch).
+  - Use GitHub runners when a build is needed. Public repo: GitHub-hosted. Private repo: self-hosted.
+  - A change to HANDOVER.md alone needs no pre-release.
   - Then cancel the push build and dispatch `build.yml` (ref `main`, input `version`). Wait for it; on failure read the job log, fix, publish again.
 - Update channel (v1.2.0-beta.1): server setting `updateChannel` = `prerelease` (default) or `production`. Settings → Server → Gundil Music updates (admin only).
   - Server: `selfupdate.Latest(ctx, pre)`. pre reads `/releases?per_page=30` and takes the newest published non-draft; else `/releases/latest`.
@@ -28,10 +30,10 @@
 - GitHub: use `gh api` REST only. GraphQL and the GitHub MCP tools are not available.
 - New cloud session: first check `gh auth status`. The token needs the `workflow` scope to push workflow files.
 
-## Answer style (user rule)
+## Answer style (user rule, restated 2026-12-11; the user writes it in Malay)
 Simplified Technical English. Reply in English always.
 1. Answer first. Then reason. Then steps.
-2. Max 15 lines.
+2. Fit in one screen. Max 15 lines.
 3. One idea per sentence. Max 20 words.
 4. Active voice. Steps as commands.
 5. One word per meaning. No synonyms.
