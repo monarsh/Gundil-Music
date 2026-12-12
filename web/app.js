@@ -708,6 +708,7 @@ if (webMediaSession) {
 let shown = null, seeking = false, shownQueue = -1;
 
 function renderProgress() {
+  if (!awake()) return; // nobody sees it: drawn again on return (awakeChanged)
   const dur = S.duration || (current() || {}).duration || 0;
   const pct = dur ? Math.min(100, S.position / dur * 100) : 0;
   const v = Math.round(pct * 10);
@@ -826,7 +827,44 @@ let videoSafe = ''; // after a failure: the video asked for again in the safest 
 
 function videoActive() {
   const t = current();
-  return !!(t && t.type === 'video' && S.mode === 'video' && !isServer() && S.ppOpen && S.visible && !document.hidden);
+  return !!(t && t.type === 'video' && S.mode === 'video' && !isServer() && S.ppOpen && awake() && !saverOn());
+}
+
+/* The page is on screen. In the Android app the page keeps running with the
+   screen off or the app in the background: skip work nobody sees then. */
+const awake = () => S.visible && !document.hidden;
+function awakeChanged() {
+  $('#app').classList.toggle('asleep', !awake());
+  syncVideo();
+  if (awake()) { renderProgress(); renderSleep(); }
+}
+
+/* Battery saver (Settings, this device): Automatic follows the phone's
+   Battery Saver, or a battery below 20% that isn't charging. It plays songs
+   without the video and stops the moving decorations. */
+const power = { phone: false, low: false, was: false };
+const saverPref = () => local.get('saver', 'auto');
+const saverOn = () => saverPref() === 'on' || (saverPref() === 'auto' && (power.phone || power.low));
+function powerChanged() {
+  const on = saverOn();
+  $('#app').classList.toggle('saver', on);
+  syncVideo();
+  if (on && !power.was && S.mode === 'video' && current() && current().type === 'video') toast('Battery saver is on: songs play without the video');
+  power.was = on;
+  if ($('#dlg').open && $('.settings', $('#dlg'))) renderSettings($('#dlg'));
+}
+window.gundilPowerSave = on => { power.phone = !!on; powerChanged(); };
+function watchPower() {
+  try { if (window.GundilAndroid && window.GundilAndroid.powerSave) power.phone = !!window.GundilAndroid.powerSave(); } catch { /* older app */ }
+  if (navigator.getBattery) {
+    navigator.getBattery().then(b => {
+      const f = () => { power.low = !b.charging && b.level <= 0.2; powerChanged(); };
+      b.addEventListener('levelchange', f);
+      b.addEventListener('chargingchange', f);
+      f();
+    }).catch(() => {});
+  }
+  powerChanged();
 }
 
 function showVideo(on) {
@@ -895,8 +933,8 @@ video.addEventListener('error', () => {
   video.dataset.failed = id;
   toast('This video can\'t be shown here. The song keeps playing.');
 });
-document.addEventListener('visibilitychange', syncVideo);
-window.gundilVisible = v => { S.visible = !!v; syncVideo(); if (v) reportToAndroid(true); };
+document.addEventListener('visibilitychange', awakeChanged);
+window.gundilVisible = v => { S.visible = !!v; awakeChanged(); if (v) reportToAndroid(true); };
 
 /* A song's music video, from YouTube Music's song/video pairs. */
 async function findVideo(t) {
@@ -916,6 +954,7 @@ async function setMode(mode) {
     return;
   }
   if (mode === S.mode) return;
+  if (mode === 'video' && saverOn()) toast('Battery saver is on: songs play without the video. Change it in Settings.');
   S.mode = mode;
   local.set('mode', mode);
   renderPlayer();
@@ -1256,7 +1295,7 @@ function renderSleep() {
   b.innerHTML = icon('timer') + (left ? `<span>${esc(left)}</span>` : '');
   b.title = left ? `Sleep timer: ${left}` : 'Sleep timer';
 }
-setInterval(() => { if (S.sleep.at) renderSleep(); }, 1000);
+setInterval(() => { if (S.sleep.at && awake()) renderSleep(); }, 1000);
 function sleepMenu(anchor) {
   const on = S.sleep.at || S.sleep.end;
   showMenu([
@@ -2598,6 +2637,7 @@ async function startOffline() {
   if (location.hash !== '#/library/downloads') location.hash = '#/library/downloads'; else route();
   // Back online? Offer to reload.
   const ping = setInterval(async () => {
+    if (!awake()) return; // checked again once the app is on screen
     try {
       const r = await fetch('/api/info', { cache: 'no-store' });
       if (r.ok) { clearInterval(ping); toast('Connected to the server again', { label: 'Reload', run: () => location.reload() }); }
@@ -3092,6 +3132,7 @@ function renderSettings(d) {
     ${setRow('Video quality', 'For the Video side of the Song / Video switch', `<select data-set="videoQuality">${options(VIDEO_QUALITY, local.get('videoQuality', 'auto'))}</select>`)}
     ${setRow('Autoplay', 'Keep playing similar songs when the queue ends', switchBtn('autoplay', S.autoplay))}
     ${setRow('Downloads', dlCount() ? `${plural(dlCount(), 'song')} on this device, ${mb(dlBytes())}` : 'Songs you download play without a connection', `<a class="btn small" href="#/library/downloads">Open</a>`)}
+    ${setRow('Battery saver', saverOn() ? 'On now: songs play without the video, and fewer things move' : 'Automatic: on with the phone\'s Battery Saver, or below 20% battery when not charging', `<select data-set="saver">${options([['auto', 'Automatic'], ['on', 'Always on'], ['off', 'Off']], saverPref())}</select>`)}
     ${setRow('Crossfade', 'Fade each song into the next. Not in Video mode or on the server\'s speaker', `<select data-set="crossfade">${options(CROSSFADE, String(crossfadeSecs()))}</select>`)}
     ${google}
     ${people}
@@ -3137,6 +3178,7 @@ function bindSettings(d) {
     const k = el.dataset.set, v = el.value;
     if (k === 'quality') { local.set('quality', v); toast(S.playing && !isServer() ? 'Audio quality changes from the next song' : 'Audio quality saved'); }
     else if (k === 'videoQuality') { local.set('videoQuality', v); syncVideo(); }
+    else if (k === 'saver') { local.set('saver', v); powerChanged(); }
     else if (k === 'crossfade') { local.set('crossfade', +v); if (!+v) endFade(); toast(+v ? `Songs now crossfade over ${v} seconds` : 'Crossfade off'); }
     else if (k === 'inviteCode') { if (await saveServerSetting({ inviteCode: v })) toast(v.trim() ? 'Invite code saved' : 'Invite code removed: anyone can create an account'); }
     else await saveServerSetting({ [k]: v });
@@ -3759,6 +3801,7 @@ function setUpGestures() {
 async function init() {
   staticIcons();
   landLayout();
+  watchPower();
   setUpGestures();
   try {
     S.session = await api('session');

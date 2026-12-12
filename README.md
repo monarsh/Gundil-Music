@@ -32,6 +32,14 @@ Each release lists its fixes and changes here, newest first. Full notes:
 [releases.md](releases.md). A version with a suffix, such as `-beta.1`, is a
 pre-release.
 
+### v1.2.0-beta.5 (2026-12-12, pre-release)
+
+- **New: Battery saver** (Settings, Automatic / Always on / Off). Automatic
+  follows the phone's Battery Saver, or below 20% battery. It turns video and
+  moving decorations off.
+- **Change:** less work with the screen off. No wake lock while music waits
+  for another app. App updates download only on Wi-Fi with enough battery.
+
 ### v1.2.0-beta.4 (2026-12-11, pre-release)
 
 - **Change:** the deploy scripts moved from `scripts/deploy/` into `scripts/`:

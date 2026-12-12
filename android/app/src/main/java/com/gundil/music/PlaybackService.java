@@ -49,6 +49,7 @@ public class PlaybackService extends Service {
      */
     private static MediaSession shared;
     private PowerManager.WakeLock wake;
+    private boolean longWake;
     private WifiManager.WifiLock wifi;
     private String title = "", artist = "", thumb = "", where = "", artFor = "", id = "", album = "";
     private boolean playing, local = true;
@@ -91,10 +92,33 @@ public class PlaybackService extends Service {
                 control("play");
                 handler.postDelayed(this, 5000);
             } else {
-                handler.postDelayed(this, 2000);
+                // While the other app plays, look less often: no wake lock is held now.
+                handler.postDelayed(this, quietChecks > 0 ? 2000 : 5000);
             }
         }
     };
+
+    /**
+     * Another app's sound started or stopped (Android 8+). While the music
+     * waits to play on, check at once, with the CPU kept awake for those few
+     * seconds, instead of holding a wake lock the whole time.
+     */
+    private Object playbackWatch;
+
+    private void watchOtherApps(AudioManager am) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        AudioManager.AudioPlaybackCallback cb = new AudioManager.AudioPlaybackCallback() {
+            @Override
+            public void onPlaybackConfigChanged(java.util.List<android.media.AudioPlaybackConfiguration> configs) {
+                if (!interrupted || playing || !local) return;
+                if (!wake.isHeld()) { wake.acquire(10_000); longWake = false; }
+                handler.removeCallbacks(watchForQuiet);
+                handler.postDelayed(watchForQuiet, 1000);
+            }
+        };
+        am.registerAudioPlaybackCallback(cb, handler);
+        playbackWatch = cb;
+    }
 
     /** Paused for a while: let the notification go, and Android close the app if it needs to. */
     private final Runnable letGo = () -> {
@@ -143,6 +167,7 @@ public class PlaybackService extends Service {
             wifi = wm.createWifiLock(mode, "GundilMusic:stream");
             wifi.setReferenceCounted(false);
         }
+        watchOtherApps((AudioManager) getSystemService(Context.AUDIO_SERVICE));
     }
 
     private void control(String cmd) {
@@ -225,13 +250,16 @@ public class PlaybackService extends Service {
 
     private void refresh() {
         handler.removeCallbacks(refreshNow);
-        // Hold locks only while this phone itself is streaming audio (or waits to play on).
-        boolean active = local && (playing || interrupted);
+        // Hold locks only while this phone itself plays. Waiting to play on
+        // after another app needs none: watchOtherApps wakes it.
+        boolean active = local && playing;
         if (active) {
-            if (!wake.isHeld()) wake.acquire(6 * 60 * 60 * 1000L);
+            // Also replaces a short lock from watchOtherApps with the long one.
+            if (!longWake || !wake.isHeld()) { wake.acquire(6 * 60 * 60 * 1000L); longWake = true; }
             if (wifi != null && !wifi.isHeld()) wifi.acquire();
         } else {
             if (wake.isHeld()) wake.release();
+            longWake = false;
             if (wifi != null && wifi.isHeld()) wifi.release();
         }
 
@@ -336,6 +364,11 @@ public class PlaybackService extends Service {
         if (instance == this) instance = null;
         handler.removeCallbacksAndMessages(null);
         try { unregisterReceiver(noisy); } catch (RuntimeException ignored) { }
+        if (Build.VERSION.SDK_INT >= 26 && playbackWatch != null) {
+            try {
+                ((AudioManager) getSystemService(Context.AUDIO_SERVICE)).unregisterAudioPlaybackCallback((AudioManager.AudioPlaybackCallback) playbackWatch);
+            } catch (RuntimeException ignored) { }
+        }
         if (wake.isHeld()) wake.release();
         if (wifi != null && wifi.isHeld()) wifi.release();
         // Kept for the next start (see shared); nothing plays, so no card.

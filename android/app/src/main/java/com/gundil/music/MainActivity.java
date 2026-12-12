@@ -4,8 +4,10 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.MutableContextWrapper;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -310,8 +312,31 @@ public class MainActivity extends Activity {
             web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         }
         web.addJavascriptInterface(new Bridge(app), "GundilAndroid");
+        watchPowerSave(app);
         web.setWebChromeClient(new Chrome());
         web.setWebViewClient(new Client(app));
+    }
+
+    private static boolean watchingPowerSave;
+
+    /** Tells the page when the phone's Battery Saver goes on or off (its own Battery saver follows it). */
+    private static void watchPowerSave(Context app) {
+        if (watchingPowerSave) return;
+        watchingPowerSave = true;
+        BroadcastReceiver r = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                WebHolder.js("window.gundilPowerSave && window.gundilPowerSave(" + powerSave(c) + ")");
+            }
+        };
+        IntentFilter f = new IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED);
+        else app.registerReceiver(r, f);
+    }
+
+    static boolean powerSave(Context c) {
+        android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isPowerSaveMode();
     }
 
     private static final int PICK_FILE = 7;
@@ -667,6 +692,12 @@ public class MainActivity extends Activity {
         public void setUpdateChannel(String channel) {
             if ("prerelease".equals(channel) || "production".equals(channel))
                 prefs(app).edit().putString("updateChannel", channel).apply();
+        }
+
+        /** The phone's Battery Saver is on. */
+        @JavascriptInterface
+        public boolean powerSave() {
+            return MainActivity.powerSave(app);
         }
 
         @JavascriptInterface

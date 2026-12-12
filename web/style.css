@@ -831,3 +831,8 @@ body.desk-fs.fs-idle, body.desk-fs.fs-idle .pp-art.fs { cursor: none; }
   #app.land .detail-actions .circle-btn.lg { width: 40px; height: 40px; }
   #app.land .detail-actions .play-circle { width: 52px; height: 52px; }
 }
+
+/* ---------- power: the page is not on screen (#app.asleep), or Battery saver is on (#app.saver) ---------- */
+#app.asleep *, #app.asleep *::before, #app.asleep *::after { animation-play-state: paused !important; }
+#app.saver .eq i, #app.saver .pp-title.mq > span, #app.saver .art-flash.on { animation: none !important; }
+#app.saver .pp-body.lyrics-fs::before { filter: none; opacity: .2; }

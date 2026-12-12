@@ -123,6 +123,22 @@ public final class Updater {
         return meta(app, "gundil.commit");
     }
 
+    /**
+     * The hourly check downloads only on Wi-Fi or another unmetered network,
+     * and not while the phone's Battery Saver is on or the battery is below
+     * 20% and not charging.
+     */
+    private static boolean goodTime(Context app) {
+        android.net.ConnectivityManager cm = (android.net.ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null || cm.isActiveNetworkMetered()) return false;
+        if (MainActivity.powerSave(app)) return false;
+        Intent b = app.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (b == null) return true;
+        int level = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), scale = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+        boolean charging = b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+        return charging || level < 0 || level * 100 >= 20 * scale;
+    }
+
     /** When this APK's commit was made (ms), or 0. */
     private static long built(Context app) {
         try {
@@ -139,6 +155,7 @@ public final class Updater {
         SharedPreferences prefs = MainActivity.prefs(app);
         long now = System.currentTimeMillis();
         if (!force && now - prefs.getLong("updateChecked", 0) < EVERY - 60_000) return "";
+        if (!force && !goodTime(app)) return ""; // tried again next hour; "Check for updates" always goes
         prefs.edit().putLong("updateChecked", now).apply();
 
         // The server's Settings choose the channel; the page tells the app.
