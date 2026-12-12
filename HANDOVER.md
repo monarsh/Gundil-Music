@@ -109,7 +109,8 @@ Simplified Technical English. Reply in English always.
 - Release v1.0 files: linux-amd64, AppImage, windows zip, 3 Android APKs, install.sh, update-youtube.sh, SHA256SUMS.txt.
 - Server log (install.sh): `journalctl --user -u gundil-music -f`.
 - `web/sw.js`: bump the `gundil-shell-vN` cache name for each web change.
-- CI emulator job: if it fails, read its crash output first. It was not flaky; it was the video poster crash.
+- CI emulator job: if it fails, read its crash output first. Known flake (2026-12-12): "Killing com.gundil.music ... depends on provider com.google.android.gms ... in dying proc": the emulator's Play services died, not our code. Re-run the failed jobs.
+- (older note) CI emulator job: It was not flaky; it was the video poster crash.
 - Artifact downloads are blocked by the proxy. Read job logs instead.
 - `git fetch`/`git push` over SSH fail here (no key). Use HTTPS: run `gh auth setup-git`, then `git push https://github.com/monarsh/Gundil-Music.git main`.
 - A push to `main` also starts `build.yml` (test only, no release). Cancel it before a release dispatch to free the runners.
