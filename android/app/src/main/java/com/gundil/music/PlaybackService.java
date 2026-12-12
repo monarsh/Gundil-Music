@@ -53,6 +53,8 @@ public class PlaybackService extends Service {
     private WifiManager.WifiLock wifi;
     private String title = "", artist = "", thumb = "", where = "", artFor = "", id = "", album = "";
     private boolean playing, local = true;
+    /** The page is still downloading the song (or a video): only then is the Wi-Fi lock worth its power. */
+    private boolean streaming = true;
     /** Where the song is (ms) when the page last said, and when; how long it is. */
     private long position, positionAt, duration;
     /** What the notification and lock screen show now, and whether Android let us stay in the foreground. */
@@ -212,6 +214,7 @@ public class PlaybackService extends Service {
             String t = intent.getStringExtra("thumb");
             playing = intent.getBooleanExtra("playing", false);
             local = intent.getBooleanExtra("local", true);
+            streaming = intent.getBooleanExtra("streaming", true);
             boolean wasInterrupted = interrupted;
             interrupted = !playing && local && intent.getBooleanExtra("interrupted", false);
             if (interrupted && !wasInterrupted) {
@@ -256,7 +259,11 @@ public class PlaybackService extends Service {
         if (active) {
             // Also replaces a short lock from watchOtherApps with the long one.
             if (!longWake || !wake.isHeld()) { wake.acquire(6 * 60 * 60 * 1000L); longWake = true; }
-            if (wifi != null && !wifi.isHeld()) wifi.acquire();
+            if (wifi != null) {
+                // A song comes down in one go and then plays from memory: let Wi-Fi rest then.
+                if (streaming && !wifi.isHeld()) wifi.acquire();
+                else if (!streaming && wifi.isHeld()) wifi.release();
+            }
         } else {
             if (wake.isHeld()) wake.release();
             longWake = false;

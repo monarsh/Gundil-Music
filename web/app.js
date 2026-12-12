@@ -8,6 +8,7 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const enc = encodeURIComponent;
 const mobile = () => matchMedia('(max-width: 760px)').matches;
+let events = null, eventsSleep = 0, eventsSlept = false; // the live connection to the server (connectEvents)
 
 const ICONS = {
   menu: 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
@@ -744,6 +745,7 @@ function renderRating() {
 
 function renderPlayer() {
   reportToAndroid(); // first, so nothing below can keep the Android notification behind
+  eventsAwake();
   const t = current();
   const id = t ? t.videoId : null;
   $('#bar').classList.toggle('empty', !t);
@@ -832,9 +834,10 @@ function videoActive() {
 
 /* The page is on screen. In the Android app the page keeps running with the
    screen off or the app in the background: skip work nobody sees then. */
-const awake = () => S.visible && !document.hidden;
+function awake() { return S.visible && !document.hidden; }
 function awakeChanged() {
   $('#app').classList.toggle('asleep', !awake());
+  eventsAwake();
   syncVideo();
   if (awake()) { renderProgress(); renderSleep(); }
 }
@@ -870,6 +873,7 @@ function watchPower() {
 function showVideo(on) {
   if (videoShown === on) return;
   videoShown = on;
+  reportToAndroid(); // the Wi-Fi lock follows the video too
   $('#pp-art').classList.toggle('show-video', on);
   if (!on) setFullscreen(false);
 }
@@ -1316,6 +1320,7 @@ function reportToAndroid(force) {
     hasTrack: true, id: t.videoId, title: t.title, artist: names(t), album: t.album ? t.album.name || '' : '', thumb: absUrl(sized(t.thumb, 512)),
     playing: !!(S.playing && !S.paused), interrupted: !!(S.interrupted && S.paused && !isServer()), local: !isServer(), where: isServer() ? `Playing on ${S.info.hostname || 'server'}` : '',
     duration: Math.round((S.duration || t.duration || 0) * 1000),
+    streaming: streamingNow(),
   } : { hasTrack: false };
   const key = JSON.stringify(info);
   if (key === lastReport && !force) return;
@@ -1326,6 +1331,18 @@ function reportToAndroid(force) {
   try { android.update(JSON.stringify(info)); } catch { /* old app version */ }
   if (t) checkNotification(t.title);
 }
+/* This device still downloads what plays: the song (not yet all buffered,
+   not a download) or a video on screen. The Android app holds its Wi-Fi lock
+   only then. */
+function streamingNow() {
+  if (isServer() || !audio.getAttribute('src')) return false;
+  if (videoShown) return true;
+  if (audio.src.startsWith('blob:')) return false;
+  const b = audio.buffered, d = audio.duration;
+  return !(b.length && isFinite(d) && d > 0 && b.end(b.length - 1) >= d - 0.5);
+}
+onAudio('progress', () => reportToAndroid()); // sends only when something changed
+
 const absUrl = u => { try { return u ? new URL(u, location.href).href : ''; } catch { return u; } };
 /* A few seconds after the song changes, check the notification shows it; if
    not, say so in the server's log, with what the app knows, to find out why. */
@@ -3603,11 +3620,32 @@ function checkPageBuild() {
   reloadTimer = setInterval(() => { if (quiet()) location.reload(); }, 5000);
 }
 
+/* The live connection to the server. Its pings keep the phone's radio awake,
+   so it closes a minute after the app leaves the screen, unless the server's
+   own speaker plays (the notification follows it). It opens again, and
+   catches up, when the app returns. */
+function eventsNeeded() { return awake() || (isServer() && !!(S.playing && !S.paused)); }
+function eventsAwake() {
+  clearTimeout(eventsSleep);
+  if (eventsNeeded()) { if (!events) connectEvents(); return; }
+  if (!events) return;
+  eventsSleep = setTimeout(() => {
+    if (!events || eventsNeeded()) return;
+    events.close();
+    events = null;
+    eventsSlept = true;
+  }, 60000);
+}
+
 function connectEvents() {
-  const es = new EventSource('/api/events');
+  const es = events = new EventSource('/api/events');
   es.addEventListener('open', async () => {
     serverQVer = -1; // the server may have restarted
     try { S.info = await api('info'); tellAppChannel(S.info.updateChannel); checkPageBuild(); } catch { /* ignore */ }
+    if (eventsSlept) { // changes made elsewhere while closed
+      eventsSlept = false;
+      try { setUser(await api('state')); } catch { /* ignore */ }
+    }
   });
   es.addEventListener('player', e => applyServer(JSON.parse(e.data)));
   es.addEventListener('state', async () => { try { setUser(await api('state')); } catch { /* ignore */ } });

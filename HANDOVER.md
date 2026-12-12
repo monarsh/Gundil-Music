@@ -4,7 +4,7 @@
 - Repo: `monarsh/Gundil-Music`. Branch: `main` only (default). Last code commit: see `git log`.
 - Parts: Go server, Python helper (ytmusicapi/yt-dlp), web UI (`web/`), Android WebView APK (`android/`).
 - Release: Semantic Versioning `vMAJOR.MINOR.PATCH[-beta.N]`. Each version needs `docs/release-notes/<version>.md`.
-- Latest production: `v1.1.1` (2026-12-10). Latest pre-release: `v1.2.0-beta.5` (2026-12-12).
+- Latest production: `v1.1.1` (2026-12-10). Latest pre-release: `v1.2.0-beta.6` (2026-12-12).
 - Release rules (user rule, 2026-12-10, restated 2026-12-11):
   - Every fix or change: publish a pre-release with a tag, without asking. Example: `v1.1.2-beta.1`, then `-beta.2`.
   - Bug fix: next PATCH. New feature: next MINOR. Breaking change: next MAJOR. Then `-beta.N`.
@@ -26,6 +26,9 @@
   - Web Battery saver: local setting `saver` = auto | on | off. `saverOn()` uses `power.phone` (Android `GundilAndroid.powerSave()` + `window.gundilPowerSave(on)` from `ACTION_POWER_SAVE_MODE_CHANGED`) and `power.low` (`navigator.getBattery`, <20% not charging). `#app.saver` stops decorations; `videoActive()` is false.
   - Android `PlaybackService`: wake and Wi-Fi locks only while playing. While interrupted, `AudioPlaybackCallback` (API 26+) takes a 10 s wake lock and checks; the poll runs every 5 s, 2 s after a first quiet check.
   - Android `Updater.goodTime()`: hourly download only on an unmetered network, Battery Saver off, battery >= 20% or charging. Manual check ignores it.
+  - v1.2.0-beta.6 (user: "not battery saver, reduce battery usage"): `eventsAwake()` closes the EventSource 60 s after the page is not awake, unless the server's speaker plays; reopens on return and reloads `state`. Called from `awakeChanged()` and `renderPlayer()`. `let events` is declared at the top of app.js (TDZ).
+  - `streamingNow()` goes to Android in each report (`streaming`); `PlaybackService` holds the Wi-Fi lock only while playing and streaming. The page sends a report on audio `progress` (deduplicated).
+  - The Battery saver setting from beta.5 stays. Ask the user before removing it.
   - Not tested on a real phone here (no Android SDK in the container); the CI emulator test runs playback.
 - Maven Central answered 429 (Too Many Requests) twice on GitHub-hosted runners. Fix (2026-12-11): `android/settings.gradle` reads Google's copy of Maven Central first, setup-java caches Gradle, and each gradle build tries 3 times.
 - Publish order: a pre-release must be published after the one before it. The prerelease channel takes the newest `published_at`; a late older build would be installed over a newer one. Wait for each release build before dispatching the next.

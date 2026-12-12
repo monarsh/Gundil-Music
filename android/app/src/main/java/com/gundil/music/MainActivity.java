@@ -723,6 +723,7 @@ public class MainActivity extends Activity {
                     WebHolder.ui.post(() -> { MainActivity a = instance; if (a != null) a.askToRunInBackground(); });
                 }
                 i.putExtra("local", o.optBoolean("local", true));
+                i.putExtra("streaming", o.optBoolean("streaming", true)); // still downloading the song (older pages: assume so)
                 i.putExtra("hasTrack", o.optBoolean("hasTrack"));
                 i.putExtra("where", o.optString("where"));
                 i.putExtra("position", o.optLong("position"));

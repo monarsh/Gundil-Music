@@ -32,6 +32,12 @@ Each release lists its fixes and changes here, newest first. Full notes:
 [releases.md](releases.md). A version with a suffix, such as `-beta.1`, is a
 pre-release.
 
+### v1.2.0-beta.6 (2026-12-12, pre-release)
+
+- **Change:** less power in normal use. The server connection closes a minute
+  after the app leaves the screen. The Android app holds its Wi-Fi lock only
+  while a song still downloads.
+
 ### v1.2.0-beta.5 (2026-12-12, pre-release)
 
 - **New: Battery saver** (Settings, Automatic / Always on / Off). Automatic
